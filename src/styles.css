@@ -133,52 +133,48 @@
 
 /* -------- Lightweight animation utilities (no libs) -------- */
 @keyframes cv-fade-up {
-  0%   { opacity: 0; transform: translateY(10px); }
+  0%   { opacity: 0; transform: translateY(4px); }
   100% { opacity: 1; transform: translateY(0); }
 }
 @keyframes cv-pop-in {
-  0%   { opacity: 0; transform: scale(0.85); }
-  60%  { opacity: 1; transform: scale(1.05); }
+  0%   { opacity: 0; transform: scale(0.98); }
   100% { opacity: 1; transform: scale(1); }
 }
 @keyframes cv-slide-in-right {
-  0%   { opacity: 0; transform: translateX(24px); }
+  0%   { opacity: 0; transform: translateX(6px); }
   100% { opacity: 1; transform: translateX(0); }
 }
 @keyframes cv-msg-in {
-  0%   { opacity: 0; transform: translateY(6px); }
+  0%   { opacity: 0; transform: translateY(3px); }
   100% { opacity: 1; transform: translateY(0); }
 }
 
 @utility animate-fade-up {
-  animation: cv-fade-up 300ms ease-out both;
+  animation: cv-fade-up 180ms ease-out both;
 }
 @utility animate-pop-in {
-  animation: cv-pop-in 400ms cubic-bezier(0.2, 0.9, 0.35, 1.2) both;
+  animation: cv-pop-in 160ms ease-out both;
 }
 @utility animate-slide-in-right {
-  animation: cv-slide-in-right 250ms ease-in-out both;
+  animation: cv-slide-in-right 160ms ease-out both;
 }
 @utility animate-msg-in {
-  animation: cv-msg-in 150ms ease-out both;
+  animation: cv-msg-in 120ms ease-out both;
 }
 @utility hover-lift {
-  transition: transform 200ms ease-in-out, box-shadow 200ms ease-in-out;
-  will-change: transform;
-  transform: translateZ(0);
+  transition: transform 140ms ease-out;
 }
 .hover-lift:hover {
-  transform: translateY(-4px) scale(1.02);
-  box-shadow: 0 12px 30px -12px rgb(0 0 0 / 0.18);
+  transform: translateY(-2px);
 }
 .press:active {
-  transform: scale(0.95);
+  transform: scale(0.99);
 }
 
-/* Smooth, cheap default transitions across interactive elements — GPU-friendly properties only. */
+/* Short transitions use composited properties only for responsive interactions. */
 button, a, [role="button"], summary {
-  transition: color 150ms ease, background-color 150ms ease, border-color 150ms ease,
-              opacity 150ms ease, transform 150ms ease, box-shadow 150ms ease;
+  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease,
+              opacity 120ms ease, transform 120ms ease;
 }
 
 @keyframes cv-fade-in {
@@ -186,27 +182,23 @@ button, a, [role="button"], summary {
   100% { opacity: 1; }
 }
 @utility animate-fade-in {
-  animation: cv-fade-in 200ms ease-out both;
+  animation: cv-fade-in 160ms ease-out both;
 }
 
-/* Staggered entrance for list/grid children — pure CSS, no JS, no layout shift. */
+/* Tiny stagger keeps dense lists feeling calm without delaying later items. */
 .stagger-children > * {
-  animation: cv-fade-up 300ms ease-out both;
+  animation: cv-fade-up 160ms ease-out both;
 }
 .stagger-children > *:nth-child(1) { animation-delay: 0ms; }
-.stagger-children > *:nth-child(2) { animation-delay: 40ms; }
-.stagger-children > *:nth-child(3) { animation-delay: 80ms; }
-.stagger-children > *:nth-child(4) { animation-delay: 120ms; }
-.stagger-children > *:nth-child(5) { animation-delay: 160ms; }
-.stagger-children > *:nth-child(6) { animation-delay: 200ms; }
-.stagger-children > *:nth-child(7) { animation-delay: 240ms; }
-.stagger-children > *:nth-child(8) { animation-delay: 280ms; }
-.stagger-children > *:nth-child(n + 9) { animation-delay: 320ms; }
+.stagger-children > *:nth-child(2) { animation-delay: 20ms; }
+.stagger-children > *:nth-child(3) { animation-delay: 40ms; }
+.stagger-children > *:nth-child(4) { animation-delay: 60ms; }
+.stagger-children > *:nth-child(n + 5) { animation-delay: 80ms; }
 
 /* Subtle press feedback on every button (skips disabled). */
 button:not(:disabled):active,
 [role="button"]:not([aria-disabled="true"]):active {
-  transform: scale(0.97);
+  transform: scale(0.99);
 }
 
 
