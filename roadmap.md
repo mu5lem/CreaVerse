@@ -10,5 +10,5 @@
 Preserve username/password auth, existing backend, patched packages, deployment configuration, service worker and manifest.
 
 ## Current request
-- [ ] Add barely noticeable, lightweight UI motion; verify the homepage has no back control.
-- [ ] Clear the existing database records/accounts as authorized without export, then create the requested first admin account without changing backend projects.
+- [x] Add barely noticeable, lightweight UI motion; verify the homepage has no back control.
+- [x] Clear the existing database records/accounts as authorized without export, then create the requested first admin account without changing backend projects.
