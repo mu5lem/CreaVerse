@@ -14,6 +14,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      academy_progress: {
+        Row: {
+          id: string
+          resource_id: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          resource_id: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          resource_id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "academy_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_users: {
         Row: {
           created_at: string
@@ -700,6 +732,8 @@ export type Database = {
         Returns: boolean
       }
       join_class: { Args: { _code: string }; Returns: Json }
+      my_journal_streak: { Args: never; Returns: number }
+      recompute_journal_streak: { Args: { _user: string }; Returns: number }
       request_role_upgrade: {
         Args: { invite_code: string; requested_role: string }
         Returns: Json
