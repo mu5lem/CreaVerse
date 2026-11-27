@@ -11,3 +11,4 @@
 
 - Keep learning-group navigation in GroupNav and policy/help links in the root FooterLinks so dashboard and inner-page navigation stays consistent.
 - Merge directories and wellness tools through dedicated routes and extracted feature components; retain legacy URL redirects so existing bookmarks remain valid.
+- Resolve the appearance centrally from a saved preference or the device setting; keep explicit theme controls in Settings so first-run access is not blocked.

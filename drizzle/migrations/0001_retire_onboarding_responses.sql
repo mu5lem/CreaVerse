@@ -1,0 +1,1 @@
+COMMENT ON TABLE public.onboarding_responses IS 'DEPRECATED: onboarding survey removed from the application; retained for backward compatibility.';

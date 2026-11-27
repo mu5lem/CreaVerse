@@ -17,7 +17,6 @@ import { AuthProvider } from "../hooks/useAuth";
 import { brand } from "../lib/brand";
 import { OfflineBanner } from "../components/OfflineBanner";
 import { ConfirmProvider } from "../components/ConfirmDialog";
-import { OnboardingGate } from "../components/OnboardingGate";
 import { registerServiceWorker } from "../lib/register-sw";
 import { FooterLinks } from "../components/FooterLinks";
 
@@ -161,20 +160,27 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   useEffect(() => {
-    try {
-      const theme = window.localStorage.getItem("creaverse:theme");
-      // Only apply a theme if the user has explicitly chosen one — otherwise the OnboardingGate will prompt.
-      if (theme) {
-        const dark =
-          theme === "dark" ||
-          (theme === "system" && window.matchMedia?.("(prefers-color-scheme: dark)").matches);
-        document.documentElement.classList.toggle("dark", dark);
+    const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+    const syncTheme = () => {
+      let theme = "system";
+      try {
+        const savedTheme = window.localStorage.getItem("creaverse:theme");
+        if (savedTheme === "light" || savedTheme === "dark" || savedTheme === "system") {
+          theme = savedTheme;
+        }
+      } catch {
+        /* ignore */
       }
-    } catch {
-      /* ignore */
-    }
+      document.documentElement.classList.toggle(
+        "dark",
+        theme === "dark" || (theme === "system" && systemTheme.matches),
+      );
+    };
 
+    syncTheme();
+    systemTheme.addEventListener("change", syncTheme);
     registerServiceWorker();
+    return () => systemTheme.removeEventListener("change", syncTheme);
   }, []);
 
   return (
@@ -182,7 +188,6 @@ function RootComponent() {
       <AuthProvider>
         <ConfirmProvider>
           <OfflineBanner />
-          <OnboardingGate />
           <div className="animate-fade-up transition-all duration-300 ease-out">
             <Outlet />
             <FooterLinks />

@@ -68,7 +68,7 @@ const faqs = [
   },
   {
     q: "How do admins moderate the platform?",
-    a: "Admins manage teacher invite codes, view aggregated onboarding responses, and can suspend accounts. They cannot read your private journal or mentor history.",
+    a: "Admins manage teacher invite codes and can suspend accounts. They cannot read your private journal or mentor history.",
   },
   {
     q: "Do you offer things for free?",

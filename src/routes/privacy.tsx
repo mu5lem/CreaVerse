@@ -69,7 +69,6 @@ function PrivacyPage() {
         <ul className="list-disc pl-6">
           <li>To operate the platform (classes, submissions, chat, AI mentor, journal).</li>
           <li>To personalize your experience (subject choice, level).</li>
-          <li>To improve product quality via aggregated onboarding survey responses.</li>
         </ul>
         <p>
           We do <strong>not</strong> sell your personal data.

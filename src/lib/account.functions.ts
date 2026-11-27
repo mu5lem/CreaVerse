@@ -11,7 +11,6 @@ export const deleteCurrentAccount = createServerFn({ method: "POST" })
     await supabaseAdmin.from("assignment_link_opens").delete().eq("student_id", userId);
     await supabaseAdmin.from("mentor_messages").delete().eq("user_id", userId);
     await supabaseAdmin.from("journal_entries").delete().eq("user_id", userId);
-    await supabaseAdmin.from("onboarding_responses").delete().eq("user_id", userId);
     await supabaseAdmin.from("feedback").delete().eq("user_id", userId);
     await supabaseAdmin
       .from("direct_messages")
