@@ -12,3 +12,5 @@ Preserve username/password auth, existing backend, patched packages, deployment 
 ## Current request
 - [x] Add barely noticeable, lightweight UI motion; verify the homepage has no back control.
 - [x] Clear the existing database records/accounts as authorized without export, then create the requested first admin account without changing backend projects.
+- [x] Remove the onboarding survey prompt, admin response view, and related copy/cleanup calls; keep the unused empty response storage marked as retired because destructive table removal is blocked.
+- [x] Remove the first-run theme chooser; keep theme controls in Settings and apply saved/device appearance centrally.

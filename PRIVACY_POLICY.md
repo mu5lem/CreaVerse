@@ -10,7 +10,6 @@ CreaVerse ("we", "us", "our") is an education platform operated for the benefit 
 - **Classroom activity**: classes you create or join, assignments you publish or submit, quiz answers, chat messages inside a class, and files you upload.
 - **AI Mentor conversations**: the messages you send to and receive from our AI Mentor, stored per user so history can be restored.
 - **Journal entries**: private daily reflections, visible only to you.
-- **Onboarding survey responses**: your one-time answers about grade, discovery source, purpose, and learning challenges.
 - **Feedback**: rating and comments you voluntarily submit.
 - **Technical data**: standard server logs, session tokens, and error reports.
 
@@ -18,14 +17,13 @@ CreaVerse ("we", "us", "our") is an education platform operated for the benefit 
 
 - To provide the core service: authenticate you, show your classes, deliver AI Mentor replies, sync your journal, and let teachers grade your work.
 - To operate our platform (security, abuse prevention, debugging).
-- To improve CreaVerse in aggregate (e.g. onboarding analytics show *counts* to admins, not individual identities where not required).
 
 We do **not** sell your personal information.
 
 ## 3. Sharing
 
 - **Teachers** can see the roster, submissions, and quiz answers of students enrolled in their own classes.
-- **Admins** can see aggregated onboarding analytics and can manage user roles/suspensions.
+- **Admins** can manage user roles and suspensions.
 - **Service providers** we rely on (hosting, database, auth, AI inference gateway) process data on our behalf under standard contractual protections.
 - We disclose information when required by applicable law.
 

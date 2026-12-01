@@ -146,6 +146,15 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `try {
+              const savedTheme = localStorage.getItem("creaverse:theme");
+              const dark = savedTheme === "dark" || (savedTheme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+              document.documentElement.classList.toggle("dark", dark);
+            } catch {}`,
+          }}
+        />
         <HeadContent />
       </head>
       <body>
