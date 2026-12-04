@@ -9,6 +9,12 @@
 
 Preserve username/password auth, existing backend, patched packages, deployment configuration, service worker and manifest.
 
+## Current access request
+- [ ] Allow guest access to every non-classroom feature; retain account requirements for classroom actions and offer optional signup/sign-in.
+- [ ] Keep guest feature use functional without breaking signed-in behavior or private classroom data.
+- [ ] Keep scrolling smooth with lightweight motion preferences preserved.
+- [ ] Verify guest access, classroom sign-in gate, and mobile behavior; check type/build output.
+
 ## Current request
 - [x] Add barely noticeable, lightweight UI motion; verify the homepage has no back control.
 - [x] Clear the existing database records/accounts as authorized without export, then create the requested first admin account without changing backend projects.
