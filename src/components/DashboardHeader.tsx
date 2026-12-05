@@ -18,13 +18,13 @@ export function DashboardHeader({
   onSignOut,
 }: {
   title: string;
-  role: string;
-  email: string;
-  onSignOut: () => void;
+  role?: string;
+  email?: string;
+  onSignOut?: () => void;
 }) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const home = homeFor(role);
+  const home = role ? homeFor(role) : "/";
   // On the user's home dashboard the action is "Sign out".
   // Anywhere deeper (a feature or section) it becomes "Exit" back to home.
   const atHome = pathname === home || pathname === `${home}/`;
@@ -44,11 +44,13 @@ export function DashboardHeader({
           </div>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-          <div className="hidden text-right md:block">
-            <div className="max-w-[180px] truncate text-sm text-foreground">{email}</div>
-            <div className="text-xs uppercase tracking-wider text-[var(--color-ember)]">{role}</div>
-          </div>
-          <NotificationsBell />
+          {role && (
+            <div className="hidden text-right md:block">
+              <div className="max-w-[180px] truncate text-sm text-foreground">{email}</div>
+              <div className="text-xs uppercase tracking-wider text-[var(--color-ember)]">{role}</div>
+            </div>
+          )}
+          {role && <NotificationsBell />}
           <Link
             to="/settings"
             aria-label="Settings"
@@ -56,25 +58,46 @@ export function DashboardHeader({
           >
             Settings
           </Link>
-          <FeedbackButton />
-          {atHome ? (
-            <button
-              onClick={onSignOut}
-              aria-label="Sign out"
-              className="press inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition hover:bg-secondary sm:px-4"
-            >
-              <LogOut className="h-4 w-4" />
-              <span className="hidden sm:inline">Sign out</span>
-            </button>
+          {role ? (
+            <>
+              <FeedbackButton />
+              {atHome ? (
+                <button
+                  onClick={() => onSignOut?.()}
+                  aria-label="Sign out"
+                  className="press inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition hover:bg-secondary sm:px-4"
+                >
+                  <LogOut className="h-4 w-4" />
+                  <span className="hidden sm:inline">Sign out</span>
+                </button>
+              ) : (
+                <button
+                  onClick={() => navigate({ to: home })}
+                  aria-label="Exit to dashboard"
+                  className="press inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition hover:bg-secondary sm:px-4"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  <span className="hidden sm:inline">Exit</span>
+                </button>
+              )}
+            </>
           ) : (
-            <button
-              onClick={() => navigate({ to: home })}
-              aria-label="Exit to dashboard"
-              className="press inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition hover:bg-secondary sm:px-4"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">Exit</span>
-            </button>
+            <>
+              <Link
+                to="/auth"
+                search={{ mode: "signin" }}
+                className="rounded-full px-2 py-2 text-xs font-medium text-foreground transition hover:bg-secondary sm:px-3 sm:text-sm"
+              >
+                Sign in
+              </Link>
+              <Link
+                to="/auth"
+                search={{ mode: "signup" }}
+                className="rounded-full bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition hover:opacity-90 sm:px-4 sm:text-sm"
+              >
+                Create account
+              </Link>
+            </>
           )}
         </div>
       </div>

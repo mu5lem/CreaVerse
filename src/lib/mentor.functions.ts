@@ -1,6 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 const bodySchema = z.object({
   subject: z.string().min(1).max(40),
@@ -19,7 +18,6 @@ const bodySchema = z.object({
 });
 
 export const askMentor = createServerFn({ method: "POST" })
-  .middleware([requireSupabaseAuth])
   .inputValidator((data: unknown) => bodySchema.parse(data))
 
   .handler(async ({ data }) => {

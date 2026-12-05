@@ -1,11 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { calculateJournalStreak, readGuestJournalEntries } from "@/lib/guest-journal";
 
 const Journal = lazy(() =>
   import("@/components/JournalPanel").then((m) => ({ default: m.JournalPanel })),
@@ -35,31 +35,36 @@ export const Route = createFileRoute("/mind-garden")({
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: () => (
-    <ProtectedRoute>
-      <MindGardenPage />
-    </ProtectedRoute>
-  ),
+  component: MindGardenPage,
 });
 
 function MindGardenPage() {
   const { profile, signOut, user } = useAuth();
   const { tab } = Route.useSearch();
-  const [streak, setStreak] = useState<number | null>(null);
+  const [streak, setStreak] = useState(0);
   useEffect(() => {
-    if (!user) return;
+    let cancelled = false;
+    if (!user) {
+      setStreak(calculateJournalStreak(readGuestJournalEntries()));
+      return () => {
+        cancelled = true;
+      };
+    }
     supabase.rpc("my_journal_streak").then(({ data, error }) => {
-      if (!error && typeof data === "number") setStreak(data);
+      if (!cancelled && !error && typeof data === "number") setStreak(data);
+      else if (!cancelled) setStreak(profile?.current_streak ?? 0);
     });
-  }, [user, tab]);
+    return () => {
+      cancelled = true;
+    };
+  }, [user, tab, profile?.current_streak]);
   const game = tab === "minigame";
-  if (!profile) return null;
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
         title="Mind Garden"
-        role={profile.role}
-        email={profile.email}
+        role={profile?.role}
+        email={profile?.email}
         onSignOut={signOut}
       />
       <div className="mx-auto max-w-3xl px-6 py-6">
@@ -68,8 +73,7 @@ function MindGardenPage() {
       <div className="mx-auto max-w-3xl px-6 pb-8">
         <h1 className="font-display text-4xl text-foreground">Mind Garden</h1>
         <p className="mt-3 text-sm text-muted-foreground">
-          {streak ?? profile.current_streak}{" "}
-          {(streak ?? profile.current_streak) === 1 ? "day" : "days"} journal streak
+          {streak} {streak === 1 ? "day" : "days"} journal streak
         </p>
         <nav aria-label="Mind Garden tabs" className="mt-5 flex flex-wrap gap-2">
           <Button asChild variant={!game ? "default" : "outline"}>

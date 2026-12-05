@@ -1,7 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
@@ -86,11 +85,7 @@ export const Route = createFileRoute("/outreach")({
     </p>
   ),
   notFoundComponent: () => <p className="p-6">Directory not found.</p>,
-  component: () => (
-    <ProtectedRoute>
-      <OutreachPage />
-    </ProtectedRoute>
-  ),
+  component: OutreachPage,
 });
 
 const tabs = ["opportunities", "contests", "community"] as const;
@@ -182,13 +177,12 @@ function OutreachPage() {
         ),
     [searched, active, country, type, platform, sort],
   );
-  if (!profile) return null;
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
         title="Outreach"
-        role={profile.role}
-        email={profile.email}
+        role={profile?.role}
+        email={profile?.email}
         onSignOut={signOut}
       />
       <div className="mx-auto max-w-6xl px-6 py-6">

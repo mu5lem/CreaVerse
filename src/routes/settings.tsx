@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { Bell, KeyRound, Moon, ShieldAlert, Trash2, UserCog } from "lucide-react";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -27,11 +26,7 @@ export const Route = createFileRoute("/settings")({
       { name: "robots", content: "noindex" },
     ],
   }),
-  component: () => (
-    <ProtectedRoute>
-      <SettingsPage />
-    </ProtectedRoute>
-  ),
+  component: SettingsPage,
 });
 
 function applyTheme(theme: ThemePref) {
@@ -56,7 +51,11 @@ function SettingsPage() {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!profile) return;
+    if (!profile) {
+      const saved = localStorage.getItem("creaverse:theme");
+      setTheme(saved === "light" || saved === "dark" ? saved : "system");
+      return;
+    }
     setFullName(profile.full_name ?? "");
     setPhone(profile.phone ?? "");
     const rawProfile = profile as typeof profile & {
@@ -165,7 +164,53 @@ function SettingsPage() {
     }
   };
 
-  if (!profile) return null;
+  if (!profile) {
+    return (
+      <div className="min-h-screen bg-background">
+        <DashboardHeader title="Settings" onSignOut={signOut} />
+        <div className="mx-auto max-w-4xl px-6 py-6">
+          <BackButton to="/" />
+        </div>
+        <main className="mx-auto max-w-4xl px-6 pb-16">
+          <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
+            Settings
+          </h1>
+          <p className="mt-2 text-muted-foreground">
+            Choose how CreaVerse looks on this device. You can use the learning features without an
+            account; Classroom requires one.
+          </p>
+          <section className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-sm">
+            <div className="mb-4 flex items-center gap-2">
+              <Moon className="h-4 w-4 text-muted-foreground" />
+              <h2 className="font-display text-xl text-foreground">Appearance</h2>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {(["system", "light", "dark"] as ThemePref[]).map((choice) => (
+                <button
+                  key={choice}
+                  type="button"
+                  onClick={() => {
+                    setTheme(choice);
+                    applyTheme(choice);
+                  }}
+                  className={`press rounded-full border px-4 py-2 text-sm capitalize transition ${theme === choice ? "border-[var(--color-ember)] bg-[var(--color-ember)]/10 text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
+                >
+                  {choice}
+                </button>
+              ))}
+            </div>
+          </section>
+          <Link
+            to="/auth"
+            search={{ mode: "signup" }}
+            className="mt-6 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+          >
+            Create an account for Classroom
+          </Link>
+        </main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

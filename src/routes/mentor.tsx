@@ -1,7 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { useAuth } from "@/hooks/useAuth";
@@ -45,11 +44,7 @@ export const Route = createFileRoute("/mentor")({
     ],
     links: [{ rel: "canonical", href: "/mentor" }],
   }),
-  component: () => (
-    <ProtectedRoute>
-      <MentorPage />
-    </ProtectedRoute>
-  ),
+  component: MentorPage,
 });
 
 interface Msg {
@@ -61,13 +56,12 @@ function MentorPage() {
   const { profile, signOut } = useAuth();
   const [tab, setTab] = useState<"chat" | "quiz">("chat");
   const { subject: initialSubject, prompt: initialPrompt } = Route.useSearch();
-  if (!profile) return null;
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
         title="AI Mentor"
-        role={profile.role}
-        email={profile.email}
+        role={profile?.role}
+        email={profile?.email}
         onSignOut={signOut}
       />
       <div className="mx-auto max-w-5xl px-6 py-6">

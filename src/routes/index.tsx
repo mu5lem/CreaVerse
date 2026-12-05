@@ -122,20 +122,23 @@ function Landing() {
 
           <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
             <Link
-              to="/auth"
-              search={{ mode: "signup" }}
+              to="/mentor"
               className="press inline-flex items-center justify-center rounded-full bg-primary px-7 py-3 text-sm font-medium text-primary-foreground shadow-sm transition hover:opacity-90"
             >
-              Create your account
+              Explore without an account
             </Link>
             <Link
               to="/auth"
-              search={{ mode: "signin" }}
+              search={{ mode: "signup" }}
               className="press inline-flex items-center justify-center rounded-full border border-border bg-card px-7 py-3 text-sm font-medium text-foreground transition hover:bg-secondary"
             >
-              I already have one
+              Create an account for Classroom
             </Link>
           </div>
+          <p className="mt-4 max-w-xl text-sm text-muted-foreground">
+            Academy, AI Mentor, Outreach and Mind Garden are open to everyone. An account is only
+            needed for Classroom.
+          </p>
         </div>
 
         {/* Three groups */}
@@ -170,22 +173,31 @@ function Landing() {
                   icon: Bot,
                   title: "AI Mentor",
                   body: "A study helper in English or Urdu for any subject, from Matric to university.",
+                  to: "/mentor" as const,
                 },
                 {
                   icon: BookOpen,
                   title: "Academy",
                   body: "Free pathways for Matric, FSc, MDCAT, ECAT, CSS and university, with progress tracking.",
+                  to: "/academy" as const,
                 },
                 {
                   icon: Users,
                   title: "Classroom",
                   body: "Join classes, chat live, submit assignments, take self-grading quizzes and see your analytics.",
+                  to: "/student/dashboard" as const,
                 },
               ].map((f) => (
                 <div key={f.title} className="rounded-2xl border border-border bg-background p-5">
                   <f.icon className="h-5 w-5 text-[var(--color-ember)]" />
                   <h4 className="mt-3 font-display text-lg text-foreground">{f.title}</h4>
                   <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{f.body}</p>
+                  <Link
+                    to={f.to}
+                    className="mt-4 inline-flex text-sm font-medium text-[var(--color-ember)] underline-offset-4 hover:underline"
+                  >
+                    Open {f.title}
+                  </Link>
                 </div>
               ))}
             </div>
@@ -200,6 +212,13 @@ function Landing() {
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 One directory to look beyond the classroom.
               </p>
+              <Link
+                to="/outreach"
+                search={{ tab: "opportunities", q: "" }}
+                className="mt-4 inline-flex text-sm font-medium text-[var(--color-ember)] underline-offset-4 hover:underline"
+              >
+                Explore Outreach
+              </Link>
               <ul className="mt-4 space-y-2 text-sm text-foreground">
                 <li className="flex items-center gap-2">
                   <Compass className="h-4 w-4 text-muted-foreground" /> Opportunities: scholarships,
@@ -221,6 +240,13 @@ function Landing() {
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                 Slow down, reflect and keep your mind sharp.
               </p>
+              <Link
+                to="/mind-garden"
+                search={{ tab: "journal" }}
+                className="mt-4 inline-flex text-sm font-medium text-[var(--color-ember)] underline-offset-4 hover:underline"
+              >
+                Open Mind Garden
+              </Link>
               <ul className="mt-4 space-y-2 text-sm text-foreground">
                 <li className="flex items-center gap-2">
                   <NotebookPen className="h-4 w-4 text-muted-foreground" /> Daily journal with mood

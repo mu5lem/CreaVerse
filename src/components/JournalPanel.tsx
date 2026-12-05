@@ -2,6 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  readGuestJournalEntries,
+  writeGuestJournalEntries,
+  type JournalEntry,
+} from "@/lib/guest-journal";
 import { NotebookPen, Pencil, Trash2, GlassWater, Plus, Minus } from "lucide-react";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { useDraft } from "@/hooks/useDraft";
@@ -10,14 +15,7 @@ interface SelfAssessment {
   understanding: number;
   confidence: number;
 }
-interface Entry {
-  id: string;
-  entry_date: string;
-  mood: string | null;
-  content: string;
-  created_at: string;
-  self_assessment: SelfAssessment | null;
-}
+type Entry = JournalEntry;
 
 const MOODS = ["😀 Great", "🙂 Good", "😐 Okay", "😕 Low", "😢 Struggling"];
 const ASSESSMENTS: { key: keyof SelfAssessment; label: string; hint: string }[] = [
@@ -27,7 +25,7 @@ const ASSESSMENTS: { key: keyof SelfAssessment; label: string; hint: string }[] 
 ];
 
 export function JournalPanel() {
-  const { profile, user } = useAuth();
+  const { user } = useAuth();
   const [entries, setEntries] = useState<Entry[]>([]);
   const [mood, setMood] = useState<string>(MOODS[1]);
   const [content, setContent, clearContent] = useDraft(
@@ -67,7 +65,11 @@ export function JournalPanel() {
   const WATER_GOAL = 8;
 
   const load = useCallback(async () => {
-    if (!user) return;
+    if (!user) {
+      setEntries(readGuestJournalEntries());
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     const { data } = await supabase
       .from("journal_entries")
@@ -97,11 +99,32 @@ export function JournalPanel() {
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user || !content.trim() || saving) return;
+    if (!content.trim() || saving) return;
     setSaving(true);
     const trimmed = content.trim();
     const capturedMood = mood;
     const capturedAssessment = assessment;
+    if (!user) {
+      const now = new Date().toISOString();
+      const entry: Entry = {
+        id: crypto.randomUUID(),
+        entry_date: now.slice(0, 10),
+        mood: capturedMood,
+        content: trimmed,
+        created_at: now,
+        self_assessment: capturedAssessment,
+      };
+      const next = [entry, ...entries];
+      if (!writeGuestJournalEntries(next)) {
+        setSaving(false);
+        return toast.error("Could not save your entry on this device.");
+      }
+      setEntries(next);
+      setSaving(false);
+      toast.success("Entry saved on this device");
+      clearContent();
+      return;
+    }
     const { data, error } = await supabase
       .from("journal_entries")
       .insert({
@@ -131,9 +154,16 @@ export function JournalPanel() {
   };
 
   const saveEdit = async (id: string) => {
-    if (!user) return;
     const trimmed = editContent.trim();
     if (!trimmed) return;
+    if (!user) {
+      const next = entries.map((entry) => (entry.id === id ? { ...entry, content: trimmed } : entry));
+      if (!writeGuestJournalEntries(next)) return toast.error("Could not update this entry.");
+      setEntries(next);
+      toast.success("Updated");
+      setEditingId(null);
+      return;
+    }
     const { error } = await supabase
       .from("journal_entries")
       .update({ content: trimmed })
@@ -147,13 +177,19 @@ export function JournalPanel() {
   };
 
   const deleteEntry = async (id: string) => {
-    if (!user) return;
     const ok = await confirm({
       title: "Delete this journal entry?",
       confirmText: "Delete",
       destructive: true,
     });
     if (!ok) return;
+    if (!user) {
+      const next = entries.filter((entry) => entry.id !== id);
+      if (!writeGuestJournalEntries(next)) return toast.error("Could not delete this entry.");
+      setEntries(next);
+      toast.success("Deleted");
+      return;
+    }
     // Optimistic removal.
     const snapshot = entries;
     setEntries((prev) => prev.filter((e) => e.id !== id));
@@ -169,20 +205,21 @@ export function JournalPanel() {
     toast.success("Deleted");
   };
 
-  if (!profile) return null;
-
   return (
     <div className="min-h-screen bg-background">
       <main className="mx-auto max-w-3xl px-6 pb-16">
         <div className="mb-8">
           <div className="inline-flex items-center gap-2 rounded-full bg-[var(--color-parchment)] px-3 py-1 text-xs font-medium">
-            <NotebookPen className="h-3.5 w-3.5" /> Private to you
+            <NotebookPen className="h-3.5 w-3.5" />
+            {user ? "Private to you" : "Saved on this device"}
           </div>
           <h1 className="mt-3 font-display text-4xl font-semibold tracking-tight text-foreground">
             How was today?
           </h1>
           <p className="mt-2 text-muted-foreground">
-            Reflect daily. Only you can read these entries.
+            {user
+              ? "Reflect daily. Only you can read these entries."
+              : "Reflect daily. Your entries stay in this browser until you create an account."}
           </p>
         </div>
 

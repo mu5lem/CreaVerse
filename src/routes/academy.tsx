@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { useAuth } from "@/hooks/useAuth";
@@ -51,11 +50,7 @@ export const Route = createFileRoute("/academy")({
       },
     ],
   }),
-  component: () => (
-    <ProtectedRoute>
-      <AcademyPage />
-    </ProtectedRoute>
-  ),
+  component: AcademyPage,
 });
 
 interface ProgressRow {
@@ -65,6 +60,30 @@ interface ProgressRow {
 }
 
 type LevelFilter = AcademyLevel | "all";
+const GUEST_PROGRESS_KEY = "creaverse:guest-academy-progress";
+
+function readGuestProgress(): Record<string, ProgressRow> {
+  try {
+    const parsed: unknown = JSON.parse(window.localStorage.getItem(GUEST_PROGRESS_KEY) ?? "{}");
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
+    const progress: Record<string, ProgressRow> = {};
+    Object.entries(parsed).forEach(([resourceId, value]) => {
+      if (
+        typeof value === "object" &&
+        value !== null &&
+        "status" in value &&
+        value.status === "done" &&
+        "updated_at" in value &&
+        typeof value.updated_at === "string"
+      ) {
+        progress[resourceId] = { resource_id: resourceId, status: "done", updated_at: value.updated_at };
+      }
+    });
+    return progress;
+  } catch {
+    return {};
+  }
+}
 
 function AcademyPage() {
   const { profile, signOut, user } = useAuth();
@@ -96,7 +115,11 @@ function AcademyPage() {
   }, [draft]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) {
+      setProgress(readGuestProgress());
+      return;
+    }
+    setProgress({});
     let cancelled = false;
     supabase
       .from("academy_progress")
@@ -121,23 +144,28 @@ function AcademyPage() {
 
   const toggleDone = useCallback(
     async (resourceId: string) => {
-      if (!user) return;
       const wasDone = progress[resourceId]?.status === "done";
       const previous = progress;
-      // Optimistic update; rolled back if the save fails.
+      const next = { ...progress };
       if (wasDone) {
-        const next = { ...progress };
         delete next[resourceId];
-        setProgress(next);
       } else {
-        setProgress({
-          ...progress,
-          [resourceId]: {
-            resource_id: resourceId,
-            status: "done",
-            updated_at: new Date().toISOString(),
-          },
-        });
+        next[resourceId] = {
+          resource_id: resourceId,
+          status: "done",
+          updated_at: new Date().toISOString(),
+        };
+      }
+      // Optimistic update; rolled back if the save fails.
+      setProgress(next);
+      if (!user) {
+        try {
+          window.localStorage.setItem(GUEST_PROGRESS_KEY, JSON.stringify(next));
+        } catch {
+          setProgress(previous);
+          toast.error("Could not save your progress on this device.");
+        }
+        return;
       }
       const { error } = wasDone
         ? await supabase
@@ -197,14 +225,12 @@ function AcademyPage() {
       : null;
   }, [categories, progress]);
 
-  if (!profile) return null;
-
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
         title="Academy"
-        role={profile.role}
-        email={profile.email}
+        role={profile?.role}
+        email={profile?.email}
         onSignOut={signOut}
       />
       <div className="mx-auto max-w-5xl px-6 py-6">

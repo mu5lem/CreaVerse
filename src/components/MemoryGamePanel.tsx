@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { useAuth } from "@/hooks/useAuth";
 const EMOJIS = ["🧠", "📚", "🔬", "🧮", "⚗️", "🔭", "🎓", "✏️"];
 
 interface Card {
@@ -18,7 +17,6 @@ function shuffle(): Card[] {
 }
 
 export function MemoryGamePanel() {
-  const { profile } = useAuth();
   const [cards, setCards] = useState<Card[]>(() => shuffle());
   const [picked, setPicked] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
@@ -56,8 +54,6 @@ export function MemoryGamePanel() {
     setPicked([]);
     setMoves(0);
   };
-
-  if (!profile) return null;
 
   return (
     <div className="min-h-screen bg-background">
