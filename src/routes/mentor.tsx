@@ -324,7 +324,7 @@ function MentorChat({
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask any question — e.g. Explain Newton's second law with an example"
-          className="flex-1 rounded-lg border border-input bg-background px-4 py-2 text-sm"
+          className="min-w-0 flex-1 rounded-lg border border-input bg-background px-4 py-2 text-sm"
           disabled={busy}
         />
         <button

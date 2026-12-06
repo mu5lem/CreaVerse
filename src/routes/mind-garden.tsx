@@ -45,9 +45,12 @@ function MindGardenPage() {
   useEffect(() => {
     let cancelled = false;
     if (!user) {
-      setStreak(calculateJournalStreak(readGuestJournalEntries()));
+      const refreshGuestStreak = () => setStreak(calculateJournalStreak(readGuestJournalEntries()));
+      refreshGuestStreak();
+      window.addEventListener("creaverse:guest-journal-changed", refreshGuestStreak);
       return () => {
         cancelled = true;
+        window.removeEventListener("creaverse:guest-journal-changed", refreshGuestStreak);
       };
     }
     supabase.rpc("my_journal_streak").then(({ data, error }) => {

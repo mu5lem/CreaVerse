@@ -42,6 +42,7 @@ export function writeGuestJournalEntries(entries: JournalEntry[]): boolean {
   if (typeof window === "undefined") return false;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    window.dispatchEvent(new Event("creaverse:guest-journal-changed"));
     return true;
   } catch {
     return false;

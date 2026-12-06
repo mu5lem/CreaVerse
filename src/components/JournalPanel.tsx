@@ -219,7 +219,7 @@ export function JournalPanel() {
           <p className="mt-2 text-muted-foreground">
             {user
               ? "Reflect daily. Only you can read these entries."
-              : "Reflect daily. Your entries stay in this browser until you create an account."}
+              : "Reflect daily. Guest entries stay in this browser; an account saves new entries to your profile."}
           </p>
         </div>
 

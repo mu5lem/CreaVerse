@@ -38,7 +38,7 @@ export function DashboardHeader({
             <div className="truncate font-display text-lg leading-tight text-foreground sm:text-xl">
               {title}
             </div>
-            <p className="truncate text-[11px] font-medium italic tracking-wide text-muted-foreground sm:text-xs">
+            <p className="hidden truncate text-[11px] font-medium italic tracking-wide text-muted-foreground sm:block sm:text-xs">
               {brand.tagline}
             </p>
           </div>
@@ -86,14 +86,14 @@ export function DashboardHeader({
               <Link
                 to="/auth"
                 search={{ mode: "signin" }}
-                className="rounded-full px-2 py-2 text-xs font-medium text-foreground transition hover:bg-secondary sm:px-3 sm:text-sm"
+                className="rounded-full px-1.5 py-2 text-[10px] font-medium text-foreground transition hover:bg-secondary sm:px-3 sm:text-sm"
               >
                 Sign in
               </Link>
               <Link
                 to="/auth"
                 search={{ mode: "signup" }}
-                className="rounded-full bg-primary px-3 py-2 text-xs font-medium text-primary-foreground transition hover:opacity-90 sm:px-4 sm:text-sm"
+                className="rounded-full bg-primary px-2 py-2 text-[10px] font-medium text-primary-foreground transition hover:opacity-90 sm:px-4 sm:text-sm"
               >
                 Create account
               </Link>
