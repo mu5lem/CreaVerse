@@ -31,7 +31,9 @@ export function DashboardHeader({
 
   return (
     <header className="border-b border-border bg-[var(--color-parchment)]">
-      <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-4 sm:flex sm:justify-between sm:px-6 sm:py-6">
+      <div
+        className={`mx-auto grid max-w-6xl gap-3 px-4 py-4 sm:flex sm:justify-between sm:px-6 sm:py-6 ${role ? "grid-cols-[minmax(0,1fr)_auto] items-center" : "grid-cols-1 items-start"}`}
+      >
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <BookLogo size={32} className="shrink-0 text-[var(--color-ink)] sm:h-9 sm:w-9" />
           <div className="min-w-0">
@@ -43,7 +45,7 @@ export function DashboardHeader({
             </p>
           </div>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-3">
           {role && (
             <div className="hidden text-right md:block">
               <div className="max-w-[180px] truncate text-sm text-foreground">{email}</div>

@@ -243,7 +243,9 @@ function AcademyPage() {
           </h1>
           <p className="mt-2 text-muted-foreground">
             Free, curated pathways — Pakistani curriculum first, then world-class free universities
-            and career skills. Mark resources done to track your progress.
+            and career skills. Mark resources done to track your progress. {user
+              ? "Your progress is saved to your account."
+              : "Guest progress is saved on this device."}
           </p>
         </div>
 

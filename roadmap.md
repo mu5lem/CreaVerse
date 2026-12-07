@@ -10,10 +10,10 @@
 Preserve username/password auth, existing backend, patched packages, deployment configuration, service worker and manifest.
 
 ## Current access request
-- [ ] Allow guest access to every non-classroom feature; retain account requirements for classroom actions and offer optional signup/sign-in.
-- [ ] Keep guest feature use functional without breaking signed-in behavior or private classroom data.
-- [ ] Keep scrolling smooth with lightweight motion preferences preserved.
-- [ ] Verify guest access, classroom sign-in gate, and mobile behavior; check type/build output.
+- [x] Allow guest access to non-classroom features; retain classroom sign-in and optional signup/sign-in.
+- [x] Keep guest journal and Academy progress local while preserving signed-in data and classroom privacy.
+- [x] Preserve smooth scrolling and lightweight motion preferences.
+- [x] Verify guest AI/quiz, Academy progress, journal, memory game, Outreach, classroom sign-in, and mobile layouts; preview build passed.
 
 ## Current request
 - [x] Add barely noticeable, lightweight UI motion; verify the homepage has no back control.

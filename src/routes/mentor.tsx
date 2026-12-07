@@ -272,14 +272,18 @@ function MentorChat({
               <Loader2 className="h-3 w-3 animate-spin" /> Loading history…
             </span>
           )}
-          <button
-            type="button"
-            onClick={clearHistory}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
-            title="Clear saved chats for this subject"
-          >
-            <Trash2 className="h-3 w-3" /> Clear history
-          </button>
+          {user ? (
+            <button
+              type="button"
+              onClick={clearHistory}
+              className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
+              title="Clear saved chats for this subject"
+            >
+              <Trash2 className="h-3 w-3" /> Clear history
+            </button>
+          ) : (
+            <span className="text-xs text-muted-foreground">Guest chats aren’t saved</span>
+          )}
         </div>
       </div>
       <div ref={scroller} className="h-96 space-y-4 overflow-y-auto p-6">
