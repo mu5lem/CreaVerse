@@ -49,7 +49,9 @@ export function DashboardHeader({
           {role && (
             <div className="hidden text-right md:block">
               <div className="max-w-[180px] truncate text-sm text-foreground">{email}</div>
-              <div className="text-xs uppercase tracking-wider text-[var(--color-ember)]">{role}</div>
+              <div className="text-xs uppercase tracking-wider text-[var(--color-ember)]">
+                {role}
+              </div>
             </div>
           )}
           {role && <NotificationsBell />}

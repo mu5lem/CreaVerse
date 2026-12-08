@@ -157,7 +157,9 @@ export function JournalPanel() {
     const trimmed = editContent.trim();
     if (!trimmed) return;
     if (!user) {
-      const next = entries.map((entry) => (entry.id === id ? { ...entry, content: trimmed } : entry));
+      const next = entries.map((entry) =>
+        entry.id === id ? { ...entry, content: trimmed } : entry,
+      );
       if (!writeGuestJournalEntries(next)) return toast.error("Could not update this entry.");
       setEntries(next);
       toast.success("Updated");

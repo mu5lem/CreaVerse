@@ -21,7 +21,7 @@ export const Route = createFileRoute("/auth")({
       {
         name: "description",
         content:
-          "Sign in or create a CreaVerse account with just a username and password to access classes, AI mentorship, and opportunities.",
+          "Sign in or create a CreaVerse username and password account. An account is required for Classroom; AI Mentor, Academy, Outreach and Mind Garden are open without signing in.",
       },
       { property: "og:title", content: "Sign In — CreaVerse" },
       { property: "og:description", content: "Access your CreaVerse learning account." },
@@ -146,7 +146,7 @@ function AuthPage() {
           <p className="mt-2 text-sm text-muted-foreground">
             {isSignup
               ? `Just a username and password — no email needed.`
-              : "Sign in to continue your learning journey."}
+              : "Sign in for Classroom and your saved account features."}
           </p>
         </div>
 

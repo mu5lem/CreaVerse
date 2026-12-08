@@ -11,4 +11,4 @@ CreaVerse helps learners from Matric and FSc through university and competitive 
 - [FAQ](/faq): Common questions about classes, teachers, privacy and the AI Mentor.
 - [Contact](/contact): How to reach the team.
 
-Signed-in areas (AI Mentor, Academy, Classroom, Outreach, Mind Garden) require a free account.
+AI Mentor, Academy, Outreach and Mind Garden are available without signing in. Guest Academy progress and journal entries are stored on the current device. Classroom access requires an account; accounts use a username and password, with no email needed.
