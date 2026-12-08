@@ -37,7 +37,7 @@ It is built to run on a low-end Android phone with a bad signal, and it is built
 
 FAQ, Contact, Privacy and Terms are small links at the bottom of every page.
 
-AI Mentor, Academy, Outreach and Mind Garden are open without signing in. Guest Academy progress and journal entries stay on the current device; an account is needed for Classroom and account-synced features. Accounts use a username and password (no email needed), with teacher onboarding by invite code or admin approval. Built for Pakistan first, the world next.
+AI Mentor, Academy, Outreach and Mind Garden are open without signing in. Guest Academy progress and journal entries stay on the current device; an account is needed for Classroom and account-synced features. Accounts use a username and password (no email needed), with teacher onboarding by invite code or admin approval. Built for Pakistan first, the world next .
 
 ---
 
