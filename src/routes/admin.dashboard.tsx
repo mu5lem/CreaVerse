@@ -738,4 +738,3 @@ function TeacherActivitySection() {
     </div>
   );
 }
-
