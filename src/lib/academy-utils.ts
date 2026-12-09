@@ -4,6 +4,8 @@ import type { Subject } from "@/lib/mentor-data";
 /** Best-guess AI Mentor subject for a piece of text (resource title, class name…). */
 export function mentorSubjectFor(text: string): Subject {
   const t = text.toLowerCase();
+  if (/\bsat\b/.test(t)) return "SAT Prep";
+  if (/\bact\b/.test(t)) return "ACT Prep";
   if (/physic/.test(t)) return "Physics";
   if (/chem/.test(t)) return "Chemistry";
   if (/math|algebra|calculus|geometry|trigonometry|statistic/.test(t)) return "Math";

@@ -5,6 +5,8 @@ export type Subject =
   | "Chemistry"
   | "CS"
   | "English"
+  | "SAT Prep"
+  | "ACT Prep"
   | "Career Counseling";
 export type Lang = "en" | "ur";
 export const SUBJECTS: Subject[] = [
@@ -14,6 +16,8 @@ export const SUBJECTS: Subject[] = [
   "Chemistry",
   "CS",
   "English",
+  "SAT Prep",
+  "ACT Prep",
   "Career Counseling",
 ];
 
@@ -165,6 +169,83 @@ export const mentorResponses: ResponseMap = {
       {
         keywords: ["مضمون", "لکھنا"],
         reply: "ترتیب: تعارف → دلائل (ہر پیراگراف ایک نقطہ) → نتیجہ۔",
+      },
+    ],
+  },
+  "SAT Prep": {
+    en: [
+      {
+        keywords: ["format", "structure", "digital", "score", "1600"],
+        reply:
+          "The Digital SAT is scored 400–1600: Reading & Writing plus Math (200–800 each). It's adaptive — your second module in each section gets easier or harder based on the first — and a built-in Desmos calculator is allowed on all Math questions.",
+      },
+      {
+        keywords: ["math", "algebra", "equation", "geometry"],
+        reply:
+          "SAT Math is heavy on algebra, problem-solving & data analysis, and some geometry/trigonometry. Master linear equations and systems, then practise using Desmos to check your answers quickly.",
+      },
+      {
+        keywords: ["reading", "writing", "grammar", "comma", "passage"],
+        reply:
+          "Reading & Writing uses short passages with one question each. For grammar questions, check subject–verb agreement, punctuation (commas, semicolons, colons) and concision first. For reading, find the evidence in the text before looking at the choices.",
+      },
+      {
+        keywords: ["plan", "study", "prepare", "start"],
+        reply:
+          "Start with a full official practice test in the Bluebook app to find your baseline, review every mistake, then drill your weakest topic for 30–45 minutes a day. Retake a full test every 2–3 weeks.",
+      },
+    ],
+    ur: [
+      {
+        keywords: ["اسکور", "ڈیجیٹل", "فارمیٹ"],
+        reply:
+          "ڈیجیٹل SAT 400 سے 1600 تک اسکور ہوتا ہے: ریڈنگ اینڈ رائٹنگ اور میتھ (ہر ایک 200–800)۔ یہ ایڈاپٹو ہے اور Desmos کیلکولیٹر میتھ میں شامل ہے۔",
+      },
+      {
+        keywords: ["تیاری", "پلان"],
+        reply:
+          "پہلے Bluebook ایپ میں ایک مکمل پریکٹس ٹیسٹ دیں، اپنی غلطیاں دیکھیں، پھر کمزور موضوع پر روزانہ مشق کریں۔",
+      },
+    ],
+  },
+  "ACT Prep": {
+    en: [
+      {
+        keywords: ["format", "structure", "sections", "score", "36"],
+        reply:
+          "The ACT is scored 1–36 (the composite averages your section scores). Sections are English, Math, and Reading, plus an optional Science section; Writing is a separate optional essay. Check each university's requirements for which parts they want.",
+      },
+      {
+        keywords: ["math", "algebra", "geometry", "trig"],
+        reply:
+          "ACT Math covers algebra, geometry, trigonometry and statistics. You get less time per question than on the SAT, so practise recognising question types quickly and skipping-then-returning to hard ones.",
+      },
+      {
+        keywords: ["science", "graph", "chart", "data"],
+        reply:
+          "ACT Science mostly tests reading graphs, tables and experiment descriptions rather than memorised facts. Read the figures first, note the trends, then answer — don't read the whole passage word by word.",
+      },
+      {
+        keywords: ["english", "grammar", "punctuation", "reading"],
+        reply:
+          "ACT English rewards knowing a short list of rules: punctuation, subject–verb agreement, modifiers and concision. For Reading, skim the passage's main idea and paragraph purposes, then return to the text for each answer.",
+      },
+      {
+        keywords: ["plan", "study", "prepare", "start", "time"],
+        reply:
+          "Take a timed full-length ACT first to find your baseline. Pacing matters most: practise finishing each section on time, review every error, and track recurring mistake types in a log.",
+      },
+    ],
+    ur: [
+      {
+        keywords: ["اسکور", "فارمیٹ", "سیکشن"],
+        reply:
+          "ACT کا اسکور 1 سے 36 تک ہوتا ہے۔ سیکشنز: انگلش، میتھ، ریڈنگ، اور اختیاری سائنس؛ رائٹنگ الگ اختیاری مضمون ہے۔",
+      },
+      {
+        keywords: ["تیاری", "پلان"],
+        reply:
+          "پہلے وقت کے ساتھ مکمل ٹیسٹ دیں، پھر ہر غلطی کا جائزہ لیں اور وقت کی مشق کریں — ACT میں رفتار سب سے اہم ہے۔",
       },
     ],
   },
@@ -336,6 +417,64 @@ export const quizBank: Record<Subject, Record<Difficulty, QuizQ[]>> = {
           "a sound word",
         ],
         answer: 0,
+      },
+    ],
+  },
+  "SAT Prep": {
+    easy: [
+      {
+        q: "What is the maximum total score on the SAT?",
+        options: ["800", "1200", "1600", "2400"],
+        answer: 2,
+      },
+      {
+        q: "Which calculator is built into the Digital SAT?",
+        options: ["Casio", "Desmos", "TI-84 only", "None"],
+        answer: 1,
+      },
+    ],
+    medium: [
+      { q: "If 3x + 7 = 25, what is x?", options: ["4", "5", "6", "7"], answer: 2 },
+      {
+        q: "Which punctuation correctly joins two independent clauses without a conjunction?",
+        options: ["Comma", "Semicolon", "Apostrophe", "Hyphen"],
+        answer: 1,
+      },
+    ],
+    hard: [
+      {
+        q: "A line passes through (0, 2) and (4, 10). What is its slope?",
+        options: ["1", "2", "3", "4"],
+        answer: 1,
+      },
+    ],
+  },
+  "ACT Prep": {
+    easy: [
+      {
+        q: "What is the score range for the ACT composite?",
+        options: ["1–10", "1–36", "200–800", "400–1600"],
+        answer: 1,
+      },
+      {
+        q: "Which ACT section is optional?",
+        options: ["English", "Math", "Reading", "Science"],
+        answer: 3,
+      },
+    ],
+    medium: [
+      { q: "What is 15% of 200?", options: ["20", "25", "30", "35"], answer: 2 },
+      {
+        q: "'Each of the students ___ a book.' Which verb is correct?",
+        options: ["have", "has", "are having", "were"],
+        answer: 1,
+      },
+    ],
+    hard: [
+      {
+        q: "If sin θ = 3/5 and θ is acute, what is cos θ?",
+        options: ["3/4", "4/5", "5/4", "5/3"],
+        answer: 1,
       },
     ],
   },
