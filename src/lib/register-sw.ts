@@ -9,7 +9,10 @@ export function registerServiceWorker() {
   if ("caches" in window) {
     caches
       .keys()
-      .then((keys) => keys.forEach((k) => caches.delete(k)))
+      // Keep the downloaded offline AI model; delete every other (stale) cache.
+      .then((keys) =>
+        keys.filter((k) => k !== "transformers-cache").forEach((k) => caches.delete(k)),
+      )
       .catch(() => {});
   }
 }

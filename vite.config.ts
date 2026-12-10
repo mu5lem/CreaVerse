@@ -12,6 +12,8 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 const isVercelBuild = Boolean(process.env["VERCEL"]);
 
 export default defineConfig({
+  // The on-device AI runs in an ES-module Web Worker.
+  vite: { worker: { format: "es" } },
   ...(isVercelBuild ? { nitro: { preset: "vercel" } } : {}),
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).

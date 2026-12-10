@@ -1,14 +1,38 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState, useRef, useEffect } from "react";
-import { useServerFn } from "@tanstack/react-start";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { useAuth } from "@/hooks/useAuth";
-import { SUBJECTS, type Subject, type Lang } from "@/lib/mentor-data";
-import { askMentor } from "@/lib/mentor.functions";
-import { generateQuiz, type QuizQuestion } from "@/lib/quiz.functions";
+import { SUBJECTS, mentorReply, type Subject, type Lang } from "@/lib/mentor-data";
+import { buildMentorSystemPrompt, type Level } from "@/lib/mentor-prompt";
+import {
+  CONTEXT_MESSAGES,
+  MODEL_APPROX_MB,
+  formatMB,
+  generateOffline,
+  initOfflineAi,
+  retryOfflineAi,
+  startOfflineAi,
+  stripThinking,
+  useOfflineAi,
+} from "@/lib/offline-ai";
+import { generateOfflineQuiz, type QuizQuestion } from "@/lib/offline-quiz";
+import {
+  clearLocalMentorHistory,
+  readLocalMentorHistory,
+  writeLocalMentorHistory,
+} from "@/lib/local-mentor-history";
 import { supabase } from "@/integrations/supabase/client";
-import { Send, Bot, User as UserIcon, Sparkles, Loader2, RefreshCw, Trash2 } from "lucide-react";
+import {
+  Send,
+  Bot,
+  User as UserIcon,
+  Sparkles,
+  Loader2,
+  RefreshCw,
+  Trash2,
+  Download,
+} from "lucide-react";
 import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -17,8 +41,6 @@ import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 
 import { useDraft } from "@/hooks/useDraft";
-
-type Level = "school" | "college" | "university";
 
 export const Route = createFileRoute("/mentor")({
   validateSearch: (s: Record<string, unknown>): { subject?: Subject; prompt?: string } => ({
@@ -56,6 +78,9 @@ function MentorPage() {
   const { profile, signOut } = useAuth();
   const [tab, setTab] = useState<"chat" | "quiz">("chat");
   const { subject: initialSubject, prompt: initialPrompt } = Route.useSearch();
+  useEffect(() => {
+    void initOfflineAi();
+  }, []);
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
@@ -73,10 +98,12 @@ function MentorPage() {
             Learn with your AI mentor
           </h1>
           <p className="mt-2 text-muted-foreground">
-            Ask anything — from Matric to university. English or Urdu, any subject, any level.
-            Powered by real AI.
+            Ask anything — from Matric to university. English or Urdu, any subject, any level. Runs
+            on your own device, so it keeps working with a weak or no internet connection after a
+            one-time download.
           </p>
         </div>
+        <OfflineAiBanner />
         <div className="mb-6 inline-flex rounded-full border border-border bg-card p-1">
           <button
             onClick={() => setTab("chat")}
@@ -97,6 +124,87 @@ function MentorPage() {
           <QuizPanel />
         )}
       </main>
+    </div>
+  );
+}
+
+function OfflineAiBanner() {
+  const ai = useOfflineAi();
+  if (ai.phase === "checking") return null;
+  if (ai.phase === "ready") {
+    return (
+      <p className="mb-4 text-xs text-muted-foreground">
+        ✓ AI is on this device ({ai.device === "webgpu" ? "GPU" : "CPU"} mode) — no internet needed
+        to chat.
+      </p>
+    );
+  }
+  const pct = ai.total > 0 ? Math.min(100, Math.round((ai.loaded / ai.total) * 100)) : 0;
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="mb-6 rounded-xl border border-border bg-card p-4 text-sm"
+    >
+      {ai.phase === "needs-download" && (
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="font-medium text-foreground">Get your offline AI Mentor</div>
+            <p className="mt-0.5 text-xs text-muted-foreground">
+              One-time download of about {MODEL_APPROX_MB} MB — best on Wi-Fi. Afterwards the mentor
+              answers on your device without internet.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => startOfflineAi()}
+            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+          >
+            <Download className="h-3.5 w-3.5" /> Download ({MODEL_APPROX_MB} MB)
+          </button>
+        </div>
+      )}
+      {ai.phase === "downloading" && (
+        <div>
+          <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
+            <span>Downloading AI Mentor (one time)…</span>
+            <span>
+              {formatMB(ai.loaded)} / {formatMB(ai.total)} MB · {pct}%
+            </span>
+          </div>
+          <div
+            className="h-2 overflow-hidden rounded-full bg-secondary"
+            role="progressbar"
+            aria-valuenow={pct}
+            aria-valuemin={0}
+            aria-valuemax={100}
+          >
+            <div className="h-full bg-primary transition-all" style={{ width: `${pct}%` }} />
+          </div>
+          {ai.note && <p className="mt-1.5 text-xs text-muted-foreground">{ai.note}</p>}
+        </div>
+      )}
+      {ai.phase === "loading" && (
+        <div className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading AI Mentor on this device…
+          {ai.note && <span>{ai.note}</span>}
+        </div>
+      )}
+      {ai.phase === "error" && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+            The on-device AI could not start on this phone or browser, so the mentor will give basic
+            built-in answers. {ai.error && <span className="opacity-70">({ai.error})</span>}
+          </p>
+          <button
+            type="button"
+            onClick={() => retryOfflineAi()}
+            className="rounded-full border border-border px-3 py-1 text-xs text-foreground hover:bg-secondary"
+          >
+            Try again
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -126,10 +234,14 @@ function MentorChat({
   }, [initialPrompt]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
-  const ask = useServerFn(askMentor);
+  const ai = useOfflineAi();
+  const owner = user?.id ?? "guest";
 
   // Load saved history for this user + subject whenever subject changes.
   useEffect(() => {
+    // Always show the copy saved on this device first (works with no internet).
+    const local = readLocalMentorHistory(owner, subject);
+    setMsgs(local.length > 0 ? local : [greeting]);
     if (!user) return;
     let cancelled = false;
     setLoadingHistory(true);
@@ -143,8 +255,8 @@ function MentorChat({
         .limit(200);
       if (cancelled) return;
       if (error) {
+        // Offline or server unreachable: keep the copy saved on this device.
         console.error("load mentor history", error);
-        setMsgs([greeting]);
       } else if (data && data.length > 0) {
         setMsgs(
           data.map((r) => ({
@@ -152,8 +264,6 @@ function MentorChat({
             text: r.content,
           })),
         );
-      } else {
-        setMsgs([greeting]);
       }
       setLoadingHistory(false);
     })();
@@ -161,15 +271,20 @@ function MentorChat({
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, subject]);
+  }, [user, subject, owner]);
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [msgs]);
 
   const clearHistory = async () => {
-    if (!user) return;
     if (!confirm("Clear all saved chats for this subject? This cannot be undone.")) return;
+    clearLocalMentorHistory(owner, subject);
+    if (!user) {
+      setMsgs([greeting]);
+      toast.success("History cleared.");
+      return;
+    }
     const { error } = await supabase
       .from("mentor_messages")
       .delete()
@@ -192,7 +307,7 @@ function MentorChat({
     const nextMsgs: Msg[] = [...msgs, { role: "user", text }];
     setMsgs(nextMsgs);
 
-    // Persist the user message immediately (fire-and-forget).
+    // Persist the user message immediately (fire-and-forget) for signed-in students.
     if (user) {
       supabase
         .from("mentor_messages")
@@ -202,30 +317,62 @@ function MentorChat({
         });
     }
 
+    let reply = "";
     try {
-      const history = nextMsgs
-        .slice(-20, -1) // send more turns so the mentor remembers the conversation
-        .map((m) => ({ role: m.role, content: m.text }));
-      const res = await ask({
-        data: { subject, lang, level, history, message: text },
-      });
-      if (res.ok) {
-        setMsgs((m) => [...m, { role: "assistant", text: res.reply }]);
-        if (user) {
-          supabase
-            .from("mentor_messages")
-            .insert({ user_id: user.id, subject, role: "assistant", content: res.reply })
-            .then(({ error }) => {
-              if (error) console.error("save assistant msg", error);
-            });
-        }
+      if (ai.phase === "error") {
+        // On-device AI unavailable on this phone: fall back to the built-in offline answers.
+        reply = `${mentorReply(subject, lang, text)}\n\n_(Basic offline answer — the full on-device AI isn't available on this phone.)_`;
+        setMsgs((m) => [...m, { role: "assistant", text: reply }]);
       } else {
-        toast.error(res.error);
-        setMsgs((m) => [...m, { role: "assistant", text: `⚠️ ${res.error}` }]);
+        // Keep context small for low-end phones: only the last few messages.
+        const history = msgs
+          .filter((m, i) => !(i === 0 && m.role === "assistant" && m.text === greeting.text))
+          .slice(-CONTEXT_MESSAGES)
+          .map((m) => ({ role: m.role, content: m.text }));
+        let started = false;
+        let streamed = "";
+        reply = await generateOffline(
+          [
+            { role: "system", content: buildMentorSystemPrompt({ subject, lang, level }) },
+            ...history,
+            { role: "user", content: text },
+          ],
+          {
+            onToken: (t) => {
+              streamed += t;
+              const shown = stripThinking(streamed);
+              if (!shown) return;
+              setMsgs((m) =>
+                started
+                  ? [...m.slice(0, -1), { role: "assistant", text: shown }]
+                  : [...m, { role: "assistant", text: shown }],
+              );
+              started = true;
+            },
+          },
+        );
+        if (!reply) throw new Error("Empty response from the on-device AI.");
+        setMsgs((m) =>
+          started
+            ? [...m.slice(0, -1), { role: "assistant", text: reply }]
+            : [...m, { role: "assistant", text: reply }],
+        );
       }
+      if (user) {
+        supabase
+          .from("mentor_messages")
+          .insert({ user_id: user.id, subject, role: "assistant", content: reply })
+          .then(({ error }) => {
+            if (error) console.error("save assistant msg", error);
+          });
+      }
+      writeLocalMentorHistory(owner, subject, [...nextMsgs, { role: "assistant", text: reply }]);
     } catch (err) {
       console.error(err);
-      toast.error("Failed to reach the mentor.");
+      const message = err instanceof Error ? err.message : "The mentor failed to answer.";
+      toast.error(message);
+      setMsgs((m) => [...m, { role: "assistant", text: `⚠️ ${message}` }]);
+      writeLocalMentorHistory(owner, subject, nextMsgs);
     } finally {
       setBusy(false);
     }
@@ -272,18 +419,15 @@ function MentorChat({
               <Loader2 className="h-3 w-3 animate-spin" /> Loading history…
             </span>
           )}
-          {user ? (
-            <button
-              type="button"
-              onClick={clearHistory}
-              className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
-              title="Clear saved chats for this subject"
-            >
-              <Trash2 className="h-3 w-3" /> Clear history
-            </button>
-          ) : (
-            <span className="text-xs text-muted-foreground">Guest chats aren’t saved</span>
-          )}
+          {!user && <span className="text-xs text-muted-foreground">Saved offline on device</span>}
+          <button
+            type="button"
+            onClick={clearHistory}
+            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
+            title="Clear saved chats for this subject"
+          >
+            <Trash2 className="h-3 w-3" /> Clear history
+          </button>
         </div>
       </div>
       <div ref={scroller} className="h-96 space-y-4 overflow-y-auto p-6">
@@ -318,7 +462,8 @@ function MentorChat({
               <Bot className="h-4 w-4" />
             </div>
             <div className="flex items-center gap-2 rounded-2xl bg-[var(--color-parchment)] px-4 py-2 text-sm text-muted-foreground">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Thinking…
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />{" "}
+              {ai.phase === "ready" || ai.phase === "error" ? "Thinking…" : "Getting the AI ready…"}
             </div>
           </div>
         )}
@@ -333,7 +478,10 @@ function MentorChat({
         />
         <button
           type="submit"
-          disabled={busy || !input.trim()}
+          disabled={busy || !input.trim() || (ai.phase !== "ready" && ai.phase !== "error")}
+          title={
+            ai.phase === "ready" || ai.phase === "error" ? undefined : "The AI is not ready yet"
+          }
           className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Send
@@ -357,17 +505,31 @@ function QuizPanel() {
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [done, setDone] = useState(false);
-  const gen = useServerFn(generateQuiz);
+  const ai = useOfflineAi();
+  const [progress, setProgress] = useState("");
+  const aiReady = ai.phase === "ready";
 
   const start = async () => {
     setLoading(true);
+    setProgress("");
     try {
-      const res = await gen({
-        data: { subject, topic: topic.trim(), difficulty: diff, level, lang, count },
+      const res = await generateOfflineQuiz({
+        subject,
+        topic: topic.trim(),
+        difficulty: diff,
+        level,
+        lang,
+        count,
+        onProgress: (done, total) => setProgress(`${done} of ${total} questions ready…`),
       });
-      if (!res.ok) {
-        toast.error(res.error);
+      if (res.questions.length === 0) {
+        toast.error("Could not make a quiz. Please try again.");
         return;
+      }
+      if (res.fromBank > 0) {
+        toast.message(
+          `${res.fromBank} question${res.fromBank > 1 ? "s" : ""} came from the built-in practice bank (English).`,
+        );
       }
       setQuestions(res.questions);
       setIdx(0);
@@ -404,8 +566,8 @@ function QuizPanel() {
         </div>
         <h2 className="font-display text-2xl text-foreground">Generate an AI quiz</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Pick a subject and (optionally) a topic. The AI mentor will craft a fresh quiz every time
-          — no fixed question banks.
+          Pick a subject and (optionally) a topic. The AI mentor writes a fresh quiz on your device
+          every time, so it works without internet once the AI is downloaded.
         </p>
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-medium text-muted-foreground">
@@ -489,7 +651,7 @@ function QuizPanel() {
         </div>
         <button
           onClick={start}
-          disabled={loading}
+          disabled={loading || (!aiReady && ai.phase !== "error")}
           className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
         >
           {loading ? (
@@ -497,7 +659,11 @@ function QuizPanel() {
           ) : (
             <Sparkles className="h-4 w-4" />
           )}
-          {loading ? "Generating…" : "Generate quiz"}
+          {loading
+            ? progress || "Generating…"
+            : aiReady || ai.phase === "error"
+              ? "Generate quiz"
+              : "Waiting for the AI…"}
         </button>
       </div>
     );
