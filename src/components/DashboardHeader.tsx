@@ -2,6 +2,7 @@ import { brand } from "@/lib/brand";
 import { BookLogo } from "./BookLogo";
 import { FeedbackButton } from "./FeedbackButton";
 import { NotificationsBell } from "./NotificationsBell";
+import { PwaStatus } from "./PwaStatus";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { LogOut, ArrowLeft } from "lucide-react";
 
@@ -54,6 +55,7 @@ export function DashboardHeader({
               </div>
             </div>
           )}
+          <PwaStatus />
           {role && <NotificationsBell />}
           <Link
             to="/settings"

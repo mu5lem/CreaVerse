@@ -17,7 +17,8 @@ import { AuthProvider } from "../hooks/useAuth";
 import { brand } from "../lib/brand";
 import { OfflineBanner } from "../components/OfflineBanner";
 import { ConfirmProvider } from "../components/ConfirmDialog";
-import { registerServiceWorker } from "../lib/register-sw";
+import { initPwa } from "../lib/pwa";
+import "@fontsource-variable/noto-nastaliq-urdu";
 import { FooterLinks } from "../components/FooterLinks";
 
 function NotFoundComponent() {
@@ -106,7 +107,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "apple-touch-icon", href: "/favicon.svg" },
+      { rel: "apple-touch-icon", href: "/icons/apple-touch-icon.png" },
+      { rel: "icon", href: "/icons/icon-192.png", type: "image/png", sizes: "192x192" },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
@@ -188,7 +190,7 @@ function RootComponent() {
 
     syncTheme();
     systemTheme.addEventListener("change", syncTheme);
-    registerServiceWorker();
+    initPwa();
     return () => systemTheme.removeEventListener("change", syncTheme);
   }, []);
 

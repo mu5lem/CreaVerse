@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { BookLogo } from "@/components/BookLogo";
+import { PwaStatus } from "@/components/PwaStatus";
 import { useAuth } from "@/hooks/useAuth";
 import { brand } from "@/lib/brand";
 import {
@@ -75,6 +76,7 @@ function Landing() {
           </span>
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <PwaStatus />
           <Link
             to="/about"
             className="hidden rounded-full px-4 py-2 text-sm font-medium text-foreground transition hover:bg-secondary sm:inline-flex"

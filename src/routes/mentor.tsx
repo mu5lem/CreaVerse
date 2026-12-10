@@ -4,6 +4,7 @@ import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { useAuth } from "@/hooks/useAuth";
 import { SUBJECTS, mentorReply, type Subject, type Lang } from "@/lib/mentor-data";
+import { hasUrdu, isMostlyUrdu, urduProps } from "@/lib/urdu";
 import { buildMentorSystemPrompt, type Level } from "@/lib/mentor-prompt";
 import {
   CONTEXT_MESSAGES,
@@ -439,7 +440,8 @@ function MentorChat({
               {m.role === "user" ? <UserIcon className="h-4 w-4" /> : <Bot className="h-4 w-4" />}
             </div>
             <div
-              className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm leading-relaxed ${m.role === "user" ? "whitespace-pre-wrap bg-primary text-primary-foreground" : "bg-[var(--color-parchment)] text-foreground"}`}
+              {...urduProps(isMostlyUrdu(m.text))}
+              className={`max-w-[80%] rounded-2xl px-4 py-2 text-sm leading-relaxed ${isMostlyUrdu(m.text) ? "urdu-text" : ""} ${m.role === "user" ? "whitespace-pre-wrap bg-primary text-primary-foreground" : "bg-[var(--color-parchment)] text-foreground"}`}
             >
               {m.role === "assistant" ? (
                 <div className="space-y-2 text-sm leading-relaxed [&_p]:my-1 [&_ul]:my-1 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-0.5 [&_h1]:mt-2 [&_h1]:text-base [&_h1]:font-semibold [&_h2]:mt-2 [&_h2]:text-base [&_h2]:font-semibold [&_h3]:mt-2 [&_h3]:font-semibold [&_strong]:font-semibold [&_em]:italic [&_code]:rounded [&_code]:bg-black/5 [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_pre]:overflow-x-auto [&_pre]:rounded [&_pre]:bg-black/5 [&_pre]:p-2 [&_a]:text-[var(--color-ember)] [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:pl-3 [&_blockquote]:italic [&_table]:my-2 [&_th]:border [&_th]:border-border [&_th]:px-2 [&_th]:py-1 [&_td]:border [&_td]:border-border [&_td]:px-2 [&_td]:py-1">
@@ -472,8 +474,13 @@ function MentorChat({
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Ask any question — e.g. Explain Newton's second law with an example"
-          className="min-w-0 flex-1 rounded-lg border border-input bg-background px-4 py-2 text-sm"
+          placeholder={
+            lang === "ur"
+              ? "اپنا سوال یہاں لکھیں — مثلاً نیوٹن کا دوسرا قانون مثال کے ساتھ سمجھائیں"
+              : "Ask any question — e.g. Explain Newton's second law with an example"
+          }
+          {...urduProps(lang === "ur" || hasUrdu(input))}
+          className={`min-w-0 flex-1 rounded-lg border border-input bg-background px-4 py-2 text-sm ${lang === "ur" || hasUrdu(input) ? "urdu-text" : ""}`}
           disabled={busy}
         />
         <button
@@ -695,19 +702,29 @@ function QuizPanel() {
                 <div className="text-xs uppercase tracking-wider text-muted-foreground">
                   Q{i + 1} · {correct ? "Correct" : "Incorrect"}
                 </div>
-                <div className="mt-1 font-medium text-foreground">{q.q}</div>
+                <div
+                  {...urduProps(isMostlyUrdu(q.q))}
+                  className={`mt-1 font-medium text-foreground ${isMostlyUrdu(q.q) ? "urdu-text" : ""}`}
+                >
+                  {q.q}
+                </div>
                 <div className="mt-2 grid gap-1 text-sm">
                   {q.options.map((o, oi) => (
                     <div
                       key={oi}
                       className={`rounded px-2 py-1 ${oi === q.answer ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400" : oi === chosen ? "bg-red-500/10 text-red-700 dark:text-red-400" : "text-muted-foreground"}`}
                     >
-                      {String.fromCharCode(65 + oi)}. {o}
+                      <span {...urduProps(isMostlyUrdu(o))}>
+                        {String.fromCharCode(65 + oi)}. {o}
+                      </span>
                     </div>
                   ))}
                 </div>
                 {q.explanation && (
-                  <div className="mt-2 text-xs text-muted-foreground">
+                  <div
+                    {...urduProps(isMostlyUrdu(q.explanation))}
+                    className={`mt-2 text-xs text-muted-foreground ${isMostlyUrdu(q.explanation) ? "urdu-text" : ""}`}
+                  >
                     <strong>Why:</strong> {q.explanation}
                   </div>
                 )}
@@ -753,13 +770,19 @@ function QuizPanel() {
           Cancel
         </button>
       </div>
-      <h3 className="font-display text-2xl text-foreground">{q.q}</h3>
+      <h3
+        {...urduProps(isMostlyUrdu(q.q))}
+        className={`font-display text-2xl text-foreground ${isMostlyUrdu(q.q) ? "urdu-text" : ""}`}
+      >
+        {q.q}
+      </h3>
       <div className="mt-6 grid gap-3 sm:grid-cols-2">
         {q.options.map((o: string, i: number) => (
           <button
             key={i}
             onClick={() => pick(i)}
-            className="rounded-xl border border-border bg-background px-4 py-3 text-left text-sm text-foreground transition hover:border-[var(--color-ember)]"
+            {...urduProps(isMostlyUrdu(o))}
+            className={`rounded-xl border border-border bg-background px-4 py-3 text-left text-sm text-foreground transition hover:border-[var(--color-ember)] ${isMostlyUrdu(o) ? "urdu-text" : ""}`}
           >
             {String.fromCharCode(65 + i)}. {o}
           </button>

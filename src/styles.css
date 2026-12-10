@@ -122,7 +122,10 @@
     font-feature-settings: "ss01", "cv11";
   }
 
-  h1, h2, h3, h4 {
+  h1,
+  h2,
+  h3,
+  h4 {
     font-family: var(--font-display);
     letter-spacing: 0;
   }
@@ -134,20 +137,44 @@
 
 /* -------- Lightweight animation utilities (no libs) -------- */
 @keyframes cv-fade-up {
-  0%   { opacity: 0; transform: translateY(4px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 @keyframes cv-pop-in {
-  0%   { opacity: 0; transform: scale(0.98); }
-  100% { opacity: 1; transform: scale(1); }
+  0% {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
 }
 @keyframes cv-slide-in-right {
-  0%   { opacity: 0; transform: translateX(6px); }
-  100% { opacity: 1; transform: translateX(0); }
+  0% {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 @keyframes cv-msg-in {
-  0%   { opacity: 0; transform: translateY(3px); }
-  100% { opacity: 1; transform: translateY(0); }
+  0% {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @utility animate-fade-up {
@@ -173,14 +200,25 @@
 }
 
 /* Short transitions use composited properties only for responsive interactions. */
-button, a, [role="button"], summary {
-  transition: color 120ms ease, background-color 120ms ease, border-color 120ms ease,
-              opacity 120ms ease, transform 120ms ease;
+button,
+a,
+[role="button"],
+summary {
+  transition:
+    color 120ms ease,
+    background-color 120ms ease,
+    border-color 120ms ease,
+    opacity 120ms ease,
+    transform 120ms ease;
 }
 
 @keyframes cv-fade-in {
-  0% { opacity: 0; }
-  100% { opacity: 1; }
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 @utility animate-fade-in {
   animation: cv-fade-in 160ms ease-out both;
@@ -190,18 +228,27 @@ button, a, [role="button"], summary {
 .stagger-children > * {
   animation: cv-fade-up 160ms ease-out both;
 }
-.stagger-children > *:nth-child(1) { animation-delay: 0ms; }
-.stagger-children > *:nth-child(2) { animation-delay: 20ms; }
-.stagger-children > *:nth-child(3) { animation-delay: 40ms; }
-.stagger-children > *:nth-child(4) { animation-delay: 60ms; }
-.stagger-children > *:nth-child(n + 5) { animation-delay: 80ms; }
+.stagger-children > *:nth-child(1) {
+  animation-delay: 0ms;
+}
+.stagger-children > *:nth-child(2) {
+  animation-delay: 20ms;
+}
+.stagger-children > *:nth-child(3) {
+  animation-delay: 40ms;
+}
+.stagger-children > *:nth-child(4) {
+  animation-delay: 60ms;
+}
+.stagger-children > *:nth-child(n + 5) {
+  animation-delay: 80ms;
+}
 
 /* Subtle press feedback on every button (skips disabled). */
 button:not(:disabled):active,
 [role="button"]:not([aria-disabled="true"]):active {
   transform: scale(0.99);
 }
-
 
 /* Respect the OS "reduce motion" setting — disable transforms/animations to keep low-end devices smooth. */
 @media (prefers-reduced-motion: reduce) {
@@ -215,3 +262,20 @@ button:not(:disabled):active,
   }
 }
 
+/* Urdu: Noto Nastaliq Urdu (self-hosted so it also works offline), right-to-left, extra line height. */
+.urdu-text {
+  font-family: "Noto Nastaliq Urdu Variable", "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", serif;
+  direction: rtl;
+  text-align: right;
+  line-height: 2.4;
+  letter-spacing: 0;
+}
+.urdu-text :where(p, li, h1, h2, h3, td, th, blockquote, span, strong, em) {
+  font-family: inherit;
+  line-height: 2.4;
+}
+.urdu-text :where(code, pre, .katex) {
+  direction: ltr;
+  unicode-bidi: isolate;
+  line-height: 1.5;
+}
