@@ -1,11 +1,17 @@
 export interface Opportunity {
   id: string;
   name: string;
-  type: "University" | "Scholarship";
+  type: "University" | "Scholarship" | "Program";
   country: "Pakistan" | "Global";
   location: string;
   description: string;
   link: string;
+  /** ISO date (YYYY-MM-DD) of the next application deadline, if known. */
+  deadline?: string;
+  /** Short human note on current dates / status. */
+  dates?: string;
+  /** Month this entry's dates were last checked against official sources (YYYY-MM). */
+  verified?: string;
 }
 
 export const opportunities: Opportunity[] = [
@@ -19,6 +25,10 @@ export const opportunities: Opportunity[] = [
     description:
       "Top engineering and sciences university in Pakistan with merit-based NET entry test.",
     link: "https://nust.edu.pk",
+    deadline: "2027-01-17",
+    dates:
+      "NET Series 2 registration: 13 Dec 2026 – 17 Jan 2027 (tests from 23 Jan 2027). SAT/ACT basis for Fall 2027: apply 20 Apr – 25 Jul 2027.",
+    verified: "2026-12",
   },
   {
     id: "pu-fast",
@@ -348,7 +358,9 @@ export const opportunities: Opportunity[] = [
     country: "Pakistan",
     location: "Lahore",
     description: "Full-ride LUMS scholarship for talented students from underserved districts.",
-    link: "https://lums.edu.pk/nop",
+    link: "https://nop.lums.edu.pk",
+    dates: "2027 timeline is published on the NOP site — check it for the current window.",
+    verified: "2026-12",
   },
   {
     id: "ps-nust-need",
@@ -809,6 +821,9 @@ export const opportunities: Opportunity[] = [
     description:
       "UK government scholarship covering one-year Master's tuition, stipend and travel.",
     link: "https://chevening.org",
+    dates:
+      "2027/28 round opened Aug 2026 and closed in Oct 2026 (exact date set per country). Check the site for the next round.",
+    verified: "2026-12",
   },
   {
     id: "gs-commonwealth",
@@ -895,6 +910,8 @@ export const opportunities: Opportunity[] = [
     description:
       "Fully-funded Turkish government scholarships for international students at all levels.",
     link: "https://www.turkiyeburslari.gov.tr",
+    dates: "2027 application dates not yet published — see the official application calendar.",
+    verified: "2026-12",
   },
   {
     id: "gs-china-csc",
@@ -1141,5 +1158,45 @@ export const opportunities: Opportunity[] = [
     location: "Peshawar",
     description: "Apex medical university of KP overseeing medical & allied health education.",
     link: "https://www.kmu.edu.pk",
+  },
+  // ── Summer programs & new additions (reviewed Dec 2026) ──
+  {
+    id: "pg-rsi",
+    name: "Research Science Institute (RSI) — MIT / CEE",
+    type: "Program",
+    country: "Global",
+    location: "Massachusetts, USA",
+    description:
+      "Free six-week summer research program for high-school juniors, hosted at MIT by the Center for Excellence in Education. International students apply through their country's selection process.",
+    link: "https://www.cee.org/programs/research-science-institute",
+    deadline: "2026-12-11",
+    dates: "RSI 2027 applications close 11 Dec 2026, 11:59 pm Eastern. No late applications.",
+    verified: "2026-12",
+  },
+  {
+    id: "pg-ssp",
+    name: "Summer Science Program (SSP)",
+    type: "Program",
+    country: "Global",
+    location: "USA (residential)",
+    description:
+      "Intensive residential summer research program in astrophysics, biochemistry and genomics for rising seniors, with need-based financial aid.",
+    link: "https://summerscience.org",
+    dates:
+      "International applicants: deadline in January 2027 (per a third-party listing — confirm on the official site).",
+    verified: "2026-12",
+  },
+  {
+    id: "gs-stipendium-hungaricum",
+    name: "Stipendium Hungaricum Scholarship",
+    type: "Scholarship",
+    country: "Global",
+    location: "Hungary",
+    description:
+      "Hungarian government scholarship covering tuition, accommodation and a monthly stipend for degree study at Hungarian universities. Check the partner-country list for Pakistan.",
+    link: "https://stipendiumhungaricum.hu",
+    dates:
+      '2027/28 applications "will open soon" per the official site — no deadline published yet.',
+    verified: "2026-12",
   },
 ];

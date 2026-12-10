@@ -25,7 +25,9 @@ const directoryQuery = queryOptions({
         country: x.country,
         detail: x.location,
         platform: "",
-        deadline: null as string | null,
+        deadline: x.deadline ?? null,
+        dates: x.dates ?? "",
+        verified: x.verified ?? "",
       })),
       contests: c.contests.map((x) => ({
         id: x.id,
@@ -36,7 +38,9 @@ const directoryQuery = queryOptions({
         country: x.scope,
         detail: "",
         platform: "",
-        deadline: null as string | null,
+        deadline: x.deadline ?? null,
+        dates: x.dates ?? "",
+        verified: x.verified ?? "",
       })),
       community: community.communities.map((x) => ({
         id: x.url,
@@ -48,6 +52,8 @@ const directoryQuery = queryOptions({
         detail: "",
         platform: new URL(x.url).hostname,
         deadline: null as string | null,
+        dates: "",
+        verified: "",
       })),
     };
   },
@@ -100,8 +106,22 @@ function OutreachCard({
     type: string;
     country: string;
     detail: string;
+    deadline: string | null;
+    dates: string;
+    verified: string;
   };
 }) {
+  const days = entry.deadline
+    ? Math.ceil((Date.parse(entry.deadline) - Date.now()) / 86400000)
+    : null;
+  const status =
+    days === null
+      ? null
+      : days < 0
+        ? "Closed"
+        : days <= 14
+          ? `Closes in ${days} day${days === 1 ? "" : "s"}`
+          : "Open";
   return (
     <a
       href={entry.link}
@@ -116,6 +136,15 @@ function OutreachCard({
       <h2 className="mt-3 break-words font-display text-lg text-foreground">{entry.name}</h2>
       {entry.detail && <p className="mt-1 text-xs text-muted-foreground">{entry.detail}</p>}
       <p className="mt-2 text-sm text-muted-foreground">{entry.description}</p>
+      {entry.dates && (
+        <p className="mt-3 rounded bg-muted px-3 py-2 text-xs text-foreground">
+          {status && <strong className="mr-1">{status}:</strong>}
+          {entry.dates}
+          {entry.verified && (
+            <span className="ml-1 text-muted-foreground">(checked {entry.verified})</span>
+          )}
+        </p>
+      )}
       <ExternalLink className="mt-4 h-4 w-4 text-ember" />
     </a>
   );
@@ -169,12 +198,14 @@ function OutreachPage() {
             (type === "all" || x.type === type) &&
             (platform === "all" || x.platform === platform),
         )
-        .sort((a, b) =>
-          sort === "closing"
-            ? (a.deadline ? Date.parse(a.deadline) : Infinity) -
-              (b.deadline ? Date.parse(b.deadline) : Infinity)
-            : 0,
-        ),
+        .sort((a, b) => {
+          if (sort !== "closing") return 0;
+          const key = (x: { deadline: string | null }) => {
+            const t = x.deadline ? Date.parse(x.deadline) : Infinity;
+            return t < Date.now() ? Infinity : t;
+          };
+          return key(a) - key(b);
+        }),
     [searched, active, country, type, platform, sort],
   );
   return (

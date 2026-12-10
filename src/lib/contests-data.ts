@@ -13,6 +13,12 @@ export interface Contest {
   scope: "Pakistan" | "Global";
   description: string;
   link: string;
+  /** ISO date (YYYY-MM-DD) of the next registration deadline, if known. */
+  deadline?: string;
+  /** Short human note on current dates / status. */
+  dates?: string;
+  /** Month this entry's dates were last checked (YYYY-MM). */
+  verified?: string;
 }
 
 export const contests: Contest[] = [
@@ -25,6 +31,8 @@ export const contests: Contest[] = [
     description:
       "The most prestigious high-school math competition; Pakistan sends a national team every year.",
     link: "https://www.imo-official.org",
+    dates: "IMO 2027: Budapest, Hungary, 16–26 July 2027.",
+    verified: "2026-12",
   },
   {
     id: "ioi",
@@ -33,6 +41,9 @@ export const contests: Contest[] = [
     scope: "Global",
     description: "Global programming/algorithms olympiad for high-school students.",
     link: "https://ioinformatics.org",
+    dates:
+      "IOI 2026 was held in Uzbekistan (9–16 Aug 2026). IOI 2027 will be hosted by Germany — see ioi2027.de.",
+    verified: "2026-12",
   },
   {
     id: "ipho",
@@ -357,12 +368,12 @@ export const contests: Contest[] = [
 
   // ── Featured additions ──
   {
-    id: "hacksummer26",
-    name: "HackSummer '26 — GIKI",
+    id: "hacksummer",
+    name: "HackSummer — GIKI",
     category: "Hackathon",
     scope: "Pakistan",
     description:
-      "Flagship summer hackathon hosted by GIKI (Ghulam Ishaq Khan Institute) for university and senior school students.",
+      "Annual summer hackathon hosted by GIKI (Ghulam Ishaq Khan Institute) for university and senior school students. Check the GIKI site for this year's edition.",
     link: "https://giki.edu.pk",
   },
   {

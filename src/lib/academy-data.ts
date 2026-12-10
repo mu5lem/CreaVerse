@@ -652,7 +652,7 @@ export const academyData: AcademyCategory[] = [
   },
   {
     id: "test-prep",
-    title: "Test Preparation — SAT, GRE, GMAT, IELTS, TOEFL",
+    title: "Test Preparation — SAT, ACT, GRE, GMAT, IELTS, TOEFL",
     description: "Official and world-class free prep for international admission tests.",
     levels: ["university"],
     pk: false,
@@ -677,6 +677,29 @@ export const academyData: AcademyCategory[] = [
         description: "PSAT, SAT and NMSQT official practice tests from College Board.",
         url: "https://satsuite.collegeboard.org/sat/practice-preparation",
         source: "College Board",
+      },
+      {
+        id: "test-prep:act-free-official-practice-tests",
+        title: "ACT — Free Official Practice Tests",
+        description:
+          "Free full-length official ACT practice tests (digital and paper) with scoring guides and diagnostics.",
+        url: "https://www.act.org/content/act/en/products-and-services/the-act/test-preparation/free-act-test-prep.html",
+        source: "ACT",
+      },
+      {
+        id: "test-prep:act-official-sample-questions",
+        title: "ACT — Official Sample Questions by Section",
+        description:
+          "Practice questions for English, Math, Reading and Science, straight from ACT.",
+        url: "https://www.act.org/content/act/en/products-and-services/the-act/test-preparation/free-act-test-prep/act-online-test-sample-questions.html",
+        source: "ACT",
+      },
+      {
+        id: "test-prep:act-quizme-myact",
+        title: "ACT QuizMe & MyACT Daily Practice",
+        description: "Quick quizzes plus a free daily practice question with explanations.",
+        url: "https://quizme.act.org/",
+        source: "ACT",
       },
       {
         id: "test-prep:khan-academy-official-lsat-prep",
