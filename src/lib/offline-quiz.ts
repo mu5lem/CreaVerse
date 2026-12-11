@@ -21,17 +21,21 @@ const questionSchema = z.object({
 export function extractQuestions(raw: string): QuizQuestion[] {
   const text = raw.replace(/```(?:json)?/g, "");
   const found: QuizQuestion[] = [];
+  const seen = new Set<string>();
   const tryObject = (src: string) => {
     try {
       const parsed = questionSchema.safeParse(JSON.parse(src));
-      if (parsed.success && new Set(parsed.data.options).size === 4) found.push(parsed.data);
+      if (parsed.success && new Set(parsed.data.options).size === 4 && !seen.has(parsed.data.q)) {
+        seen.add(parsed.data.q);
+        found.push(parsed.data);
+      }
     } catch {
-      /* ignore malformed fragment */
+      /* not a complete question object */
     }
   };
-  // Scan for balanced {...} objects containing "options"; works even if the outer JSON was cut off.
-  let depth = 0;
-  let start = -1;
+  // Check every balanced {...} that mentions "options". Inner question objects close first, so this
+  // works for {"questions":[...]} wrappers, bare lists, prose around the JSON, and cut-off output.
+  const stack: number[] = [];
   let inStr = false;
   let esc = false;
   for (let i = 0; i < text.length; i++) {
@@ -43,22 +47,21 @@ export function extractQuestions(raw: string): QuizQuestion[] {
       continue;
     }
     if (c === '"') inStr = true;
-    else if (c === "{") {
-      if (depth === 0) start = i;
-      depth++;
-    } else if (c === "}" && depth > 0) {
-      depth--;
-      if (depth === 0 && start >= 0) {
-        const chunk = text.slice(start, i + 1);
-        if (chunk.includes('"options"')) tryObject(chunk);
-        start = -1;
-      }
+    else if (c === "{") stack.push(i);
+    else if (c === "}" && stack.length > 0) {
+      const start = stack.pop() as number;
+      const chunk = text.slice(start, i + 1);
+      if (chunk.includes('"options"')) tryObject(chunk);
     }
   }
   return found;
 }
 
-function builtIn(subject: Subject, difficulty: "easy" | "medium" | "hard", have: Set<string>) {
+export function builtIn(
+  subject: Subject,
+  difficulty: "easy" | "medium" | "hard",
+  have: Set<string>,
+) {
   const pool = quizBank[subject]?.[difficulty] ?? [];
   const all = [...pool, ...(quizBank[subject]?.medium ?? []), ...(quizBank[subject]?.easy ?? [])];
   return all

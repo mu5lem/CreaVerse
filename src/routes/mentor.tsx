@@ -3,21 +3,19 @@ import { useState, useRef, useEffect } from "react";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { useAuth } from "@/hooks/useAuth";
-import { SUBJECTS, mentorReply, type Subject, type Lang } from "@/lib/mentor-data";
+import { SUBJECTS, type Subject, type Lang } from "@/lib/mentor-data";
 import { hasUrdu, isMostlyUrdu, urduProps } from "@/lib/urdu";
-import { buildMentorSystemPrompt, type Level } from "@/lib/mentor-prompt";
+import type { Level } from "@/lib/mentor-prompt";
 import {
-  CONTEXT_MESSAGES,
   MODEL_APPROX_MB,
   formatMB,
-  generateOffline,
   initOfflineAi,
   retryOfflineAi,
   startOfflineAi,
-  stripThinking,
   useOfflineAi,
 } from "@/lib/offline-ai";
-import { generateOfflineQuiz, type QuizQuestion } from "@/lib/offline-quiz";
+import { hybridChat, hybridQuiz, initHybrid, setAiPref, useAiMode } from "@/lib/ai-hybrid";
+import type { QuizQuestion } from "@/lib/offline-quiz";
 import {
   clearLocalMentorHistory,
   readLocalMentorHistory,
@@ -80,6 +78,7 @@ function MentorPage() {
   const [tab, setTab] = useState<"chat" | "quiz">("chat");
   const { subject: initialSubject, prompt: initialPrompt } = Route.useSearch();
   useEffect(() => {
+    initHybrid();
     void initOfflineAi();
   }, []);
   return (
@@ -104,7 +103,7 @@ function MentorPage() {
             one-time download.
           </p>
         </div>
-        <OfflineAiBanner />
+        <AiModeBar />
         <div className="mb-6 inline-flex rounded-full border border-border bg-card p-1">
           <button
             onClick={() => setTab("chat")}
@@ -129,46 +128,76 @@ function MentorPage() {
   );
 }
 
-function OfflineAiBanner() {
+function AiModeBar() {
   const ai = useOfflineAi();
+  const { mode, configured, connected } = useAiMode();
   if (ai.phase === "checking") return null;
-  if (ai.phase === "ready") {
-    return (
-      <p className="mb-4 text-xs text-muted-foreground">
-        ✓ AI is on this device ({ai.device === "webgpu" ? "GPU" : "CPU"} mode) — no internet needed
-        to chat.
-      </p>
-    );
-  }
+  const downloadedOrLoaded = ["downloaded", "loading", "ready"].includes(ai.phase);
   const pct = ai.total > 0 ? Math.min(100, Math.round((ai.loaded / ai.total) * 100)) : 0;
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      className="mb-6 rounded-xl border border-border bg-card p-4 text-sm"
+  const modeBtn = (m: "online" | "offline", label: string) => (
+    <button
+      type="button"
+      onClick={() => setAiPref(m)}
+      aria-pressed={mode === m}
+      className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${mode === m ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
     >
-      {ai.phase === "needs-download" && (
+      {label}
+    </button>
+  );
+  return (
+    <div role="status" aria-live="polite" className="mb-6 space-y-3">
+      {configured && (
         <div className="flex flex-wrap items-center gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="font-medium text-foreground">Get your offline AI Mentor</div>
-            <p className="mt-0.5 text-xs text-muted-foreground">
-              One-time download of about {MODEL_APPROX_MB} MB — best on Wi-Fi. Afterwards the mentor
-              answers on your device without internet.
-            </p>
+          <div className="inline-flex rounded-full border border-border bg-card p-1">
+            {modeBtn("online", "Online")}
+            {modeBtn("offline", "On this device")}
           </div>
+          <p className="text-xs text-muted-foreground">
+            {mode === "online"
+              ? connected
+                ? "Online answers are the smartest. Your question is sent to Google's Gemini."
+                : "You're offline — switch to “On this device”."
+              : "Everything stays on your device."}
+          </p>
+        </div>
+      )}
+      {ai.phase === "needs-download" && mode === "offline" && (
+        <div className="rounded-xl border border-border bg-card p-4 text-sm">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="font-medium text-foreground">Get your offline AI Mentor</div>
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                One-time download of about {MODEL_APPROX_MB} MB — best on Wi-Fi. Afterwards the
+                mentor answers on your device without internet.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => startOfflineAi()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+            >
+              <Download className="h-3.5 w-3.5" /> Download ({MODEL_APPROX_MB} MB)
+            </button>
+          </div>
+        </div>
+      )}
+      {ai.phase === "needs-download" && mode === "online" && (
+        <p className="text-xs text-muted-foreground">
+          Want to learn without internet?{" "}
           <button
             type="button"
             onClick={() => startOfflineAi()}
-            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
+            className="inline-flex items-center gap-1 font-medium text-foreground underline"
           >
-            <Download className="h-3.5 w-3.5" /> Download ({MODEL_APPROX_MB} MB)
+            <Download className="h-3 w-3" /> Download the offline mentor ({MODEL_APPROX_MB} MB, one
+            time)
           </button>
-        </div>
+        </p>
       )}
       {ai.phase === "downloading" && (
-        <div>
+        <div className="rounded-xl border border-border bg-card p-4 text-sm">
           <div className="mb-1.5 flex justify-between text-xs text-muted-foreground">
-            <span>Downloading AI Mentor (one time)…</span>
+            <span>Downloading offline mentor (one time)…</span>
             <span>
               {formatMB(ai.loaded)} / {formatMB(ai.total)} MB · {pct}%
             </span>
@@ -185,16 +214,28 @@ function OfflineAiBanner() {
           {ai.note && <p className="mt-1.5 text-xs text-muted-foreground">{ai.note}</p>}
         </div>
       )}
-      {ai.phase === "loading" && (
+      {ai.phase === "loading" && mode === "offline" && (
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading AI Mentor on this device…
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> Loading the offline mentor on this
+          device…
           {ai.note && <span>{ai.note}</span>}
         </div>
       )}
+      {downloadedOrLoaded && mode === "online" && (
+        <p className="text-xs text-muted-foreground">
+          ✓ Offline mentor is on this device — used automatically if the internet drops.
+        </p>
+      )}
+      {ai.phase === "ready" && mode === "offline" && (
+        <p className="text-xs text-muted-foreground">
+          ✓ AI is on this device ({ai.device === "webgpu" ? "GPU" : "CPU"} mode) — no internet
+          needed to chat.
+        </p>
+      )}
       {ai.phase === "error" && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
           <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-            The on-device AI could not start on this phone or browser, so the mentor will give basic
+            The offline AI could not start on this phone or browser, so offline mode gives basic
             built-in answers. {ai.error && <span className="opacity-70">({ai.error})</span>}
           </p>
           <button
@@ -236,6 +277,10 @@ function MentorChat({
   const [loadingHistory, setLoadingHistory] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const ai = useOfflineAi();
+  const { mode } = useAiMode();
+  // Online can always answer; offline needs the model downloaded (or the basic fallback).
+  const canAnswer =
+    mode === "online" || ["downloaded", "loading", "ready", "error"].includes(ai.phase);
   const owner = user?.id ?? "guest";
 
   // Load saved history for this user + subject whenever subject changes.
@@ -320,45 +365,26 @@ function MentorChat({
 
     let reply = "";
     try {
-      if (ai.phase === "error") {
-        // On-device AI unavailable on this phone: fall back to the built-in offline answers.
-        reply = `${mentorReply(subject, lang, text)}\n\n_(Basic offline answer — the full on-device AI isn't available on this phone.)_`;
-        setMsgs((m) => [...m, { role: "assistant", text: reply }]);
-      } else {
-        // Keep context small for low-end phones: only the last few messages.
-        const history = msgs
-          .filter((m, i) => !(i === 0 && m.role === "assistant" && m.text === greeting.text))
-          .slice(-CONTEXT_MESSAGES)
-          .map((m) => ({ role: m.role, content: m.text }));
-        let started = false;
-        let streamed = "";
-        reply = await generateOffline(
-          [
-            { role: "system", content: buildMentorSystemPrompt({ subject, lang, level }) },
-            ...history,
-            { role: "user", content: text },
-          ],
-          {
-            onToken: (t) => {
-              streamed += t;
-              const shown = stripThinking(streamed);
-              if (!shown) return;
-              setMsgs((m) =>
-                started
-                  ? [...m.slice(0, -1), { role: "assistant", text: shown }]
-                  : [...m, { role: "assistant", text: shown }],
-              );
-              started = true;
-            },
-          },
-        );
-        if (!reply) throw new Error("Empty response from the on-device AI.");
-        setMsgs((m) =>
-          started
-            ? [...m.slice(0, -1), { role: "assistant", text: reply }]
-            : [...m, { role: "assistant", text: reply }],
-        );
-      }
+      const history = msgs
+        .filter((m, i) => !(i === 0 && m.role === "assistant" && m.text === greeting.text))
+        .map((m) => ({ role: m.role, content: m.text }));
+      let started = false;
+      const result = await hybridChat({ subject, lang, level, history, message: text }, (shown) =>
+        setMsgs((m) => {
+          const next: Msg = { role: "assistant", text: shown };
+          const out = started ? [...m.slice(0, -1), next] : [...m, next];
+          started = true;
+          return out;
+        }),
+      );
+      reply = result.text;
+      if (!reply.trim()) throw new Error("Empty response from the mentor.");
+      setMsgs((m) =>
+        started
+          ? [...m.slice(0, -1), { role: "assistant", text: reply }]
+          : [...m, { role: "assistant", text: reply }],
+      );
+      if (result.notice) toast.message(result.notice);
       if (user) {
         supabase
           .from("mentor_messages")
@@ -465,7 +491,9 @@ function MentorChat({
             </div>
             <div className="flex items-center gap-2 rounded-2xl bg-[var(--color-parchment)] px-4 py-2 text-sm text-muted-foreground">
               <Loader2 className="h-3.5 w-3.5 animate-spin" />{" "}
-              {ai.phase === "ready" || ai.phase === "error" ? "Thinking…" : "Getting the AI ready…"}
+              {mode === "online" || ai.phase === "ready" || ai.phase === "error"
+                ? "Thinking…"
+                : "Getting the AI ready…"}
             </div>
           </div>
         )}
@@ -485,10 +513,8 @@ function MentorChat({
         />
         <button
           type="submit"
-          disabled={busy || !input.trim() || (ai.phase !== "ready" && ai.phase !== "error")}
-          title={
-            ai.phase === "ready" || ai.phase === "error" ? undefined : "The AI is not ready yet"
-          }
+          disabled={busy || !input.trim() || !canAnswer}
+          title={canAnswer ? undefined : "Download the offline mentor first, or switch to Online"}
           className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-50"
         >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} Send
@@ -513,14 +539,16 @@ function QuizPanel() {
   const [answers, setAnswers] = useState<number[]>([]);
   const [done, setDone] = useState(false);
   const ai = useOfflineAi();
+  const { mode: aiMode } = useAiMode();
   const [progress, setProgress] = useState("");
-  const aiReady = ai.phase === "ready";
+  const aiReady =
+    aiMode === "online" || ["downloaded", "loading", "ready", "error"].includes(ai.phase);
 
   const start = async () => {
     setLoading(true);
     setProgress("");
     try {
-      const res = await generateOfflineQuiz({
+      const res = await hybridQuiz({
         subject,
         topic: topic.trim(),
         difficulty: diff,
@@ -533,6 +561,7 @@ function QuizPanel() {
         toast.error("Could not make a quiz. Please try again.");
         return;
       }
+      if (res.notice) toast.message(res.notice);
       if (res.fromBank > 0) {
         toast.message(
           `${res.fromBank} question${res.fromBank > 1 ? "s" : ""} came from the built-in practice bank (English).`,
@@ -574,7 +603,7 @@ function QuizPanel() {
         <h2 className="font-display text-2xl text-foreground">Generate an AI quiz</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Pick a subject and (optionally) a topic. The AI mentor writes a fresh quiz on your device
-          every time, so it works without internet once the AI is downloaded.
+          every time — online for the best quality, or on your device without internet.
         </p>
         <div className="mt-6 grid gap-3 sm:grid-cols-2">
           <label className="text-xs font-medium text-muted-foreground">
@@ -658,7 +687,7 @@ function QuizPanel() {
         </div>
         <button
           onClick={start}
-          disabled={loading || (!aiReady && ai.phase !== "error")}
+          disabled={loading || !aiReady}
           className="mt-6 inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
         >
           {loading ? (
@@ -668,9 +697,9 @@ function QuizPanel() {
           )}
           {loading
             ? progress || "Generating…"
-            : aiReady || ai.phase === "error"
+            : aiReady
               ? "Generate quiz"
-              : "Waiting for the AI…"}
+              : "Download the offline mentor first"}
         </button>
       </div>
     );

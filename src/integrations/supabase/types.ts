@@ -57,6 +57,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      ai_usage: {
+        Row: {
+          bucket: string;
+          hits: number;
+          subject: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          bucket: string;
+          hits?: number;
+          subject: string;
+          updated_at?: string;
+        };
+        Update: {
+          bucket?: string;
+          hits?: number;
+          subject?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       assignment_link_opens: {
         Row: {
           assignment_id: string;
@@ -734,6 +756,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      consume_ai_quota: {
+        Args: { _day_limit: number; _minute_limit: number; _subject: string };
+        Returns: Json;
+      };
       is_admin: { Args: { _uid: string }; Returns: boolean };
       is_class_teacher: {
         Args: { _class_code: string; _uid: string };
@@ -743,6 +769,7 @@ export type Database = {
         Args: { _class_code: string; _uid: string };
         Returns: boolean;
       };
+      is_teacher_or_admin: { Args: { _uid: string }; Returns: boolean };
       join_class: { Args: { _code: string }; Returns: Json };
       my_journal_streak: { Args: Record<PropertyKey, never>; Returns: number };
       recompute_journal_streak: { Args: { _user: string }; Returns: number };

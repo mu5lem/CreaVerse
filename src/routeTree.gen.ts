@@ -28,6 +28,7 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
+import { Route as ApiAiRouteImport } from './routes/api.ai'
 import { Route as StudentDashboardRouteImport } from './routes/student.dashboard'
 import { Route as TeacherDashboardRouteImport } from './routes/teacher.dashboard'
 import { Route as StudentClassClassCodeRouteImport } from './routes/student.class.$classCode'
@@ -129,6 +130,11 @@ const AdminDashboardRoute = AdminDashboardRouteImport.update({
   path: '/admin/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAiRoute = ApiAiRouteImport.update({
+  id: '/api/ai',
+  path: '/api/ai',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StudentDashboardRoute = StudentDashboardRouteImport.update({
   id: '/student/dashboard',
   path: '/student/dashboard',
@@ -176,6 +182,7 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
+  '/api/ai': typeof ApiAiRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/teacher/dashboard': typeof TeacherDashboardRoute
   '/student/class/$classCode': typeof StudentClassClassCodeRoute
@@ -202,6 +209,7 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
+  '/api/ai': typeof ApiAiRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/teacher/dashboard': typeof TeacherDashboardRoute
   '/student/class/$classCode': typeof StudentClassClassCodeRoute
@@ -229,6 +237,7 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
+  '/api/ai': typeof ApiAiRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/teacher/dashboard': typeof TeacherDashboardRoute
   '/student/class/$classCode': typeof StudentClassClassCodeRoute
@@ -257,6 +266,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/admin/dashboard'
+    | '/api/ai'
     | '/student/dashboard'
     | '/teacher/dashboard'
     | '/student/class/$classCode'
@@ -283,6 +293,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/admin/dashboard'
+    | '/api/ai'
     | '/student/dashboard'
     | '/teacher/dashboard'
     | '/student/class/$classCode'
@@ -309,6 +320,7 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/admin/dashboard'
+    | '/api/ai'
     | '/student/dashboard'
     | '/teacher/dashboard'
     | '/student/class/$classCode'
@@ -336,6 +348,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
+  ApiAiRoute: typeof ApiAiRoute
   StudentDashboardRoute: typeof StudentDashboardRoute
   TeacherDashboardRoute: typeof TeacherDashboardRoute
   StudentClassClassCodeRoute: typeof StudentClassClassCodeRoute
@@ -478,6 +491,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ai': {
+      id: '/api/ai'
+      path: '/api/ai'
+      fullPath: '/api/ai'
+      preLoaderRoute: typeof ApiAiRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/student/dashboard': {
       id: '/student/dashboard'
       path: '/student/dashboard'
@@ -536,6 +556,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
   AdminDashboardRoute: AdminDashboardRoute,
+  ApiAiRoute: ApiAiRoute,
   StudentDashboardRoute: StudentDashboardRoute,
   TeacherDashboardRoute: TeacherDashboardRoute,
   StudentClassClassCodeRoute: StudentClassClassCodeRoute,

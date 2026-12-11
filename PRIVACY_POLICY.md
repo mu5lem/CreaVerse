@@ -9,6 +9,7 @@ CreaVerse ("we", "us", "our") is an education platform operated for the benefit 
 - **Account information** you provide at sign-up: username, full name, gender (optional), current school/college/academy (optional), and role (student / teacher / admin).
 - **Classroom activity**: classes you create or join, assignments you publish or submit, quiz answers, chat messages inside a class, and files you upload.
 - **AI Mentor conversations**: the messages you send to and receive from our AI Mentor, stored per user so history can be restored.
+- **Online vs. offline AI Mentor**: in _Online_ mode your question (and recent chat messages) is sent through our server to Google's Gemini API to produce an answer; guests are limited by a one-way hashed network identifier, signed-in students by a hashed account identifier, and we do not store your IP address. In _On this device_ mode the AI runs entirely in your browser and nothing you type is sent anywhere. Chats you have as a guest are saved only on your own device.
 - **Journal entries**: private daily reflections, visible only to you.
 - **Feedback**: rating and comments you voluntarily submit.
 - **Technical data**: standard server logs, session tokens, and error reports.

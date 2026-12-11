@@ -11,6 +11,7 @@ export const MAX_NEW_TOKENS = 400;
 export type AiPhase =
   | "checking" // looking at browser storage
   | "needs-download" // first visit: waiting for the student to start the download
+  | "downloaded" // model is stored on this device but not loaded into memory yet
   | "downloading"
   | "loading" // cached, warming up into memory
   | "ready"
@@ -42,6 +43,7 @@ const subscribe = (l: () => void) => {
   listeners.add(l);
   return () => listeners.delete(l);
 };
+export const getOfflineState = () => state;
 export function useOfflineAi(): AiState {
   return useSyncExternalStore(
     subscribe,
@@ -112,13 +114,12 @@ export async function isModelCached(): Promise<boolean> {
 }
 
 let started = false;
-/** Call once when the Mentor opens. Cached → loads silently; otherwise waits for the student. */
+/** Call once when the Mentor opens. Only checks storage; the model is loaded when first needed. */
 export async function initOfflineAi() {
   if (typeof window === "undefined" || started) return;
   const cached = await isModelCached();
   if (state.phase === "downloading" || state.phase === "ready") return;
-  if (cached) startOfflineAi();
-  else set({ phase: "needs-download" });
+  set({ phase: cached ? "downloaded" : "needs-download" });
 }
 
 /** Begin download (first time) or load from browser storage. */
