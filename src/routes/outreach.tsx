@@ -61,9 +61,9 @@ const directoryQuery = queryOptions({
 });
 
 const TAB_LABEL: Record<string, string> = {
-  opportunities: "CreaPaths",
-  contests: "CreaArena",
-  community: "CreaCircle",
+  opportunities: "Opportunities",
+  contests: "Contests",
+  community: "Community",
 };
 
 export const Route = createFileRoute("/outreach")({
@@ -76,7 +76,7 @@ export const Route = createFileRoute("/outreach")({
   loader: ({ context }) => context.queryClient.ensureQueryData(directoryQuery),
   head: () => ({
     meta: [
-      { title: "CreaReach — CreaPaths, CreaArena & CreaCircle | CreaVerse" },
+      { title: "CreaReach — Opportunities, Contests & Community | CreaVerse" },
       {
         name: "description",
         content:
@@ -85,7 +85,7 @@ export const Route = createFileRoute("/outreach")({
       { property: "og:title", content: "CreaReach — CreaVerse" },
       {
         property: "og:description",
-        content: "CreaPaths, CreaArena and CreaCircle in one directory.",
+        content: "Opportunities, Contests and Community in one directory.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -231,7 +231,7 @@ function OutreachPage() {
           aria-label="Search CreaReach"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Search CreaPaths, CreaArena and CreaCircle"
+          placeholder="Search Opportunities, Contests and Community"
           className="mt-6 w-full rounded-lg border border-input bg-background px-4 py-3 text-sm"
         />
         <nav aria-label="CreaReach tabs" className="my-5 flex flex-wrap gap-2">

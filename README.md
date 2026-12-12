@@ -32,8 +32,8 @@ It is built to run on a low-end Android phone with a bad signal, and it is built
 | Group                    | What's inside                                                                                                                                                                                                                                                                  |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | 🎒 **CreaSchool** (main) | **CreaMentor** (persistent, bilingual, with deep links from the CreaAcademy), **CreaAcademy** (search, level filters, per-pathway progress, "continue where you left off"), **CreaClass** (live classes, chat, quizzes, assignments, grades, analytics, weak-area suggestions) |
-| 🧭 **CreaReach**         | **CreaPaths + CreaArena + CreaCircle** on one page (`/outreach`) with shared search, filters and "Load more"                                                                                                                                                                   |
-| 🌱 **CreaMind**          | **CreaJournal + CreaMemory** on one page (`/mind-garden`); the journal streak is maintained by the database                                                                                                                                                                    |
+| 🧭 **CreaReach**         | **Opportunities + Contests + Community** on one page (`/outreach`) with shared search, filters and "Load more"                                                                                                                                                                 |
+| 🌱 **CreaMind**          | **Journal + Memory Game** on one page (`/mind-garden`); the journal streak is maintained by the database                                                                                                                                                                       |
 
 FAQ, Contact, Privacy and Terms are small links at the bottom of every page.
 
@@ -64,8 +64,8 @@ src/
 │   ├── admin.dashboard   # Admin console
 │   ├── mentor.tsx        # AI mentor chat
 │   ├── academy.tsx       # CreaAcademy (data lazy-loaded from lib/academy-data)
-│   ├── outreach.tsx      # CreaPaths | CreaArena | CreaCircle
-│   ├── mind-garden.tsx   # CreaJournal | CreaMemory
+│   ├── outreach.tsx      # Opportunities | Contests | Community
+│   ├── mind-garden.tsx   # Journal | Memory Game
 │   └── ...
 ├── components/           # Presentational + shared UI
 ├── hooks/                # useAuth, useDraft, useConfirm, use-mobile
@@ -112,7 +112,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) to get involved.
 - Admin roles live in a separate `admin_users` table (never on `profiles`) to prevent privilege escalation.
 - `profiles_guard_privileged_columns` trigger blocks any client-side attempt to change `role`, `is_suspended` or `current_streak`.
 - Passwords are handled by Supabase Auth and are never stored or logged by the app.
-- CreaJournal entries are strictly per-user; no admin read access.
+- Journal entries are strictly per-user; no admin read access.
 
 ---
 

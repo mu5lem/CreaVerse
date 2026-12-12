@@ -109,13 +109,13 @@ function MentorPage() {
             onClick={() => setTab("chat")}
             className={`rounded-full px-5 py-1.5 text-sm font-medium transition ${tab === "chat" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
-            CreaChat
+            Mentor Chat
           </button>
           <button
             onClick={() => setTab("quiz")}
             className={`rounded-full px-5 py-1.5 text-sm font-medium transition ${tab === "quiz" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
-            CreaQuiz
+            Quiz
           </button>
         </div>
         {tab === "chat" ? (

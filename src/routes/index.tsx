@@ -221,11 +221,11 @@ function Landing() {
               </Link>
               <ul className="mt-4 space-y-2 text-sm text-foreground">
                 <li className="flex items-center gap-2">
-                  <Compass className="h-4 w-4 text-muted-foreground" /> CreaPaths: scholarships,
+                  <Compass className="h-4 w-4 text-muted-foreground" /> Opportunities: scholarships,
                   universities and programs
                 </li>
                 <li className="flex items-center gap-2">
-                  <Trophy className="h-4 w-4 text-muted-foreground" /> CreaArena and competitions
+                  <Trophy className="h-4 w-4 text-muted-foreground" /> Contests and competitions
                 </li>
                 <li className="flex items-center gap-2">
                   <MessagesSquare className="h-4 w-4 text-muted-foreground" /> Learning communities

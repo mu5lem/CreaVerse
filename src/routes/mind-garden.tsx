@@ -20,7 +20,7 @@ export const Route = createFileRoute("/mind-garden")({
   }),
   head: () => ({
     meta: [
-      { title: "CreaMind — CreaJournal & CreaMemory | CreaVerse" },
+      { title: "CreaMind — Journal & Memory Game | CreaVerse" },
       {
         name: "description",
         content:
@@ -81,12 +81,12 @@ function MindGardenPage() {
         <nav aria-label="CreaMind tabs" className="mt-5 flex flex-wrap gap-2">
           <Button asChild variant={!game ? "default" : "outline"}>
             <Link to="/mind-garden" search={{ tab: "journal" }}>
-              CreaJournal
+              Journal
             </Link>
           </Button>
           <Button asChild variant={game ? "default" : "outline"}>
             <Link to="/mind-garden" search={{ tab: "minigame" }}>
-              CreaMemory
+              Memory Game
             </Link>
           </Button>
         </nav>

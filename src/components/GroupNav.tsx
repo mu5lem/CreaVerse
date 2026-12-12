@@ -45,7 +45,7 @@ export function GroupNav({ role }: { role: string }) {
           CreaReach
           <ArrowUpRight className="h-4 w-4 shrink-0" />
         </h2>
-        <p className="mt-3 text-sm text-muted-foreground">CreaPaths · CreaArena · CreaCircle</p>
+        <p className="mt-3 text-sm text-muted-foreground">Opportunities · Contests · Community</p>
       </Link>
       <Link
         to="/mind-garden"
@@ -57,7 +57,7 @@ export function GroupNav({ role }: { role: string }) {
           CreaMind
           <ArrowUpRight className="h-4 w-4 shrink-0" />
         </h2>
-        <p className="mt-3 text-sm text-muted-foreground">CreaJournal · CreaMemory</p>
+        <p className="mt-3 text-sm text-muted-foreground">Journal · Memory Game</p>
       </Link>
     </nav>
   );
