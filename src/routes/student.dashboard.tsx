@@ -42,7 +42,7 @@ function StudentDashboard() {
   const [academy, setAcademy] = useState<AcademyCategory[] | null>(null);
   const [streak, setStreak] = useState<number | null>(null);
 
-  // Live journal streak (server-computed, never stale) and lazily-loaded CreaAcademy data for suggestions.
+  // Live journal streak (server-computed, never stale) and lazily-loaded Academy data for suggestions.
   useEffect(() => {
     if (!user) return;
     supabase.rpc("my_journal_streak").then(({ data, error }) => {

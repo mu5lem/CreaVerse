@@ -17,8 +17,8 @@ CreaVerse is my answer to that gap.
 
 It is a **full-stack, open, free-to-use learning platform** designed for the students who don't have access to expensive tutors, elite schools, or foreign apps that never spoke their language. It brings together:
 
-- **CreaSchool** — an AI mentor that explains things patiently (English or Urdu), a free CreaAcademy of curated pathways with progress tracking, and a real classroom system with live chat, self-grading quizzes and assignments.
-- **CreaReach** — one directory of scholarships and universities, contests and learning communities that most students never hear about.
+- **CreaSchool** — an AI mentor that explains things patiently (English or Urdu) and a real classroom system with live chat, self-grading quizzes and assignments.
+- **CreaReach** — a free Academy of curated learning pathways with progress tracking, plus Outreach: one directory of scholarships and universities, contests and learning communities that most students never hear about.
 - **CreaMind** — a private daily journal with a real streak, and a memory game, because learning is a habit, not an event.
 
 It is built to run on a low-end Android phone with a bad signal, and it is built to stay free.
@@ -29,15 +29,15 @@ It is built to run on a low-end Android phone with a bad signal, and it is built
 
 ## The three groups
 
-| Group                    | What's inside                                                                                                                                                                                                                                                                  |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 🎒 **CreaSchool** (main) | **CreaMentor** (persistent, bilingual, with deep links from the CreaAcademy), **CreaAcademy** (search, level filters, per-pathway progress, "continue where you left off"), **CreaClass** (live classes, chat, quizzes, assignments, grades, analytics, weak-area suggestions) |
-| 🧭 **CreaReach**         | **Opportunities + Contests + Community** on one page (`/outreach`) with shared search, filters and "Load more"                                                                                                                                                                 |
-| 🌱 **CreaMind**          | **Journal + Memory Game** on one page (`/mind-garden`); the journal streak is maintained by the database                                                                                                                                                                       |
+| Group                    | What's inside                                                                                                                                                                                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🎒 **CreaSchool** (main) | **CreaMentor** (persistent, bilingual, with deep links from the Academy), **CreaClass** (live classes, chat, quizzes, assignments, grades, analytics, weak-area suggestions)                                                                          |
+| 🧭 **CreaReach**         | **Academy** (`/academy`: search, level filters, per-pathway progress, "continue where you left off") and **Outreach** (`/outreach`: Opportunities + Contests + Community with shared search, filters and "Load more"), joined by a two-section switch |
+| 🌱 **CreaMind**          | **Journal + Memory Game** on one page (`/mind-garden`); the journal streak is maintained by the database                                                                                                                                              |
 
 FAQ, Contact, Privacy and Terms are small links at the bottom of every page.
 
-CreaMentor, CreaAcademy, CreaReach and CreaMind are open without signing in. Guest CreaAcademy progress and journal entries stay on the current device; an account is needed for CreaClass and account-synced features. Accounts use a username and password (no email needed), with teacher onboarding by invite code or admin approval. Built for Pakistan first, the world next .
+CreaMentor, CreaReach and CreaMind are open without signing in. Guest Academy progress and journal entries stay on the current device; an account is needed for CreaClass and account-synced features. Accounts use a username and password (no email needed), with teacher onboarding by invite code or admin approval. Built for Pakistan first, the world next .
 
 ---
 
@@ -63,7 +63,7 @@ src/
 │   ├── teacher.*.tsx     # Teacher dashboard & class management
 │   ├── admin.dashboard   # Admin console
 │   ├── mentor.tsx        # AI mentor chat
-│   ├── academy.tsx       # CreaAcademy (data lazy-loaded from lib/academy-data)
+│   ├── academy.tsx       # Academy (data lazy-loaded from lib/academy-data)
 │   ├── outreach.tsx      # Opportunities | Contests | Community
 │   ├── mind-garden.tsx   # Journal | Memory Game
 │   └── ...

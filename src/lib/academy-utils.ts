@@ -32,7 +32,7 @@ export function flattenAcademy(data: AcademyCategory[]): FlatModule[] {
   );
 }
 
-/** Suggest up to `max` CreaAcademy resources for a class title (e.g. "Class 9 Physics"). */
+/** Suggest up to `max` Academy resources for a class title (e.g. "Class 9 Physics"). */
 export function suggestForText(data: AcademyCategory[], text: string, max = 2): FlatModule[] {
   const words = text
     .toLowerCase()

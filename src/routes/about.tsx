@@ -130,9 +130,9 @@ function AboutPage() {
           </p>
           <p>
             To keep it simple, {brand.name} is organised into three groups:
-            <strong> CreaSchool</strong> (the CreaMentor, the CreaAcademy and your CreaClass),{" "}
-            <strong>CreaReach</strong> (opportunities, contests and learning communities in one
-            directory) and <strong>CreaMind</strong>
+            <strong> CreaSchool</strong> (the CreaMentor and your CreaClass),{" "}
+            <strong>CreaReach</strong> (the Academy of free pathways, plus opportunities, contests
+            and learning communities) and <strong>CreaMind</strong>
             (a private journal and a memory game for a calmer, steadier mind).
           </p>
           <p>

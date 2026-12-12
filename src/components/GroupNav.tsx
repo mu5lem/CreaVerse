@@ -22,12 +22,6 @@ export function GroupNav({ role }: { role: string }) {
             </Link>
           </Button>
           <Button asChild variant="outline">
-            <Link to="/academy">
-              <BookOpen />
-              CreaAcademy
-            </Link>
-          </Button>
-          <Button asChild variant="outline">
             <Link to={dashboard} hash="my-classes">
               <GraduationCap />
               CreaClass
@@ -45,7 +39,9 @@ export function GroupNav({ role }: { role: string }) {
           CreaReach
           <ArrowUpRight className="h-4 w-4 shrink-0" />
         </h2>
-        <p className="mt-3 text-sm text-muted-foreground">Opportunities · Contests · Community</p>
+        <p className="mt-3 text-sm text-muted-foreground">
+          Academy · Opportunities · Contests · Community
+        </p>
       </Link>
       <Link
         to="/mind-garden"

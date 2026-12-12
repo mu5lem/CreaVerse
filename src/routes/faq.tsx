@@ -57,7 +57,7 @@ const faqs = [
   },
   {
     q: "What are CreaSchool, CreaReach and CreaMind?",
-    a: "CreaVerse has three groups. CreaSchool is the core: the CreaMentor, the CreaAcademy of free pathways, and your CreaClass. CreaReach brings opportunities, contests and communities together in one directory. CreaMind holds your private journal and a memory game.",
+    a: "CreaVerse has three groups. CreaSchool is the core: the CreaMentor and your CreaClass. CreaReach has two sections: the Academy of free learning pathways, and Outreach, which brings opportunities, contests and communities together in one directory. CreaMind holds your private journal and a memory game.",
   },
   {
     q: "What is the CreaMentor?",

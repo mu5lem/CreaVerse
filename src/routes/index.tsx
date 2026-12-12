@@ -27,7 +27,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "CreaVerse is a Pakistan-first learning platform with three parts: CreaSchool (CreaMentor, CreaAcademy, CreaClass), CreaReach (opportunities, contests, community) and CreaMind (journal and memory game).",
+          "CreaVerse is a Pakistan-first learning platform with three parts: CreaSchool (CreaMentor, CreaClass), CreaReach (Academy, opportunities, contests, community) and CreaMind (journal and memory game).",
       },
 
       { property: "og:title", content: "CreaVerse — Education for Everyone" },
@@ -138,8 +138,8 @@ function Landing() {
             </Link>
           </div>
           <p className="mt-4 max-w-xl text-sm text-muted-foreground">
-            CreaAcademy, CreaMentor, CreaReach and CreaMind are open to everyone. An account is only
-            needed for CreaClass.
+            CreaMentor, CreaReach and CreaMind are open to everyone. An account is only needed for
+            CreaClass.
           </p>
         </div>
 
@@ -167,19 +167,13 @@ function Landing() {
                 </p>
               </div>
             </div>
-            <div className="mt-8 grid gap-4 sm:grid-cols-3">
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
               {[
                 {
                   icon: Bot,
                   title: "CreaMentor",
                   body: "A study helper in English or Urdu for any subject, from Matric to university.",
                   to: "/mentor" as const,
-                },
-                {
-                  icon: BookOpen,
-                  title: "CreaAcademy",
-                  body: "Free pathways for Matric, FSc, MDCAT, ECAT, CSS and university, with progress tracking.",
-                  to: "/academy" as const,
                 },
                 {
                   icon: Users,
@@ -210,7 +204,7 @@ function Landing() {
                 <h3 className="font-display text-xl text-foreground">CreaReach</h3>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                One directory to look beyond the classroom.
+                Learn for free, then find what comes next.
               </p>
               <Link
                 to="/outreach"
@@ -220,6 +214,10 @@ function Landing() {
                 Explore CreaReach
               </Link>
               <ul className="mt-4 space-y-2 text-sm text-foreground">
+                <li className="flex items-center gap-2">
+                  <BookOpen className="h-4 w-4 text-muted-foreground" /> Academy: free pathways for
+                  Matric, FSc, MDCAT, ECAT, CSS and university
+                </li>
                 <li className="flex items-center gap-2">
                   <Compass className="h-4 w-4 text-muted-foreground" /> Opportunities: scholarships,
                   universities and programs

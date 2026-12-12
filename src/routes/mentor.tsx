@@ -307,7 +307,7 @@ function MentorChat({
   const [msgs, setMsgs] = useState<Msg[]>([greeting]);
   const [input, setInput, clearInput] = useDraft("draft:mentor:input");
   const [busy, setBusy] = useState(false);
-  // Deep link (e.g. from CreaAcademy): prefill the box once, but never send automatically.
+  // Deep link (e.g. from Academy): prefill the box once, but never send automatically.
   useEffect(() => {
     if (initialPrompt) setInput(initialPrompt);
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useSuspenseQuery, queryOptions } from "@tanstack/react-query";
+import { ReachSwitch } from "@/components/ReachSwitch";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
@@ -226,9 +227,10 @@ function OutreachPage() {
         <BackButton />
       </div>
       <main className="mx-auto max-w-6xl px-6 pb-16">
-        <h1 className="font-display text-4xl text-foreground">CreaReach</h1>
+        <ReachSwitch active="outreach" />
+        <h1 className="font-display text-4xl text-foreground">Outreach</h1>
         <input
-          aria-label="Search CreaReach"
+          aria-label="Search Outreach"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Search Opportunities, Contests and Community"

@@ -21,7 +21,7 @@ export const Route = createFileRoute("/auth")({
       {
         name: "description",
         content:
-          "Sign in or create a CreaVerse username and password account. An account is required for CreaClass; CreaMentor, CreaAcademy, CreaReach and CreaMind are open without signing in.",
+          "Sign in or create a CreaVerse username and password account. An account is required for CreaClass; CreaMentor, CreaReach and CreaMind are open without signing in.",
       },
       { property: "og:title", content: "Sign In — CreaVerse" },
       { property: "og:description", content: "Access your CreaVerse learning account." },

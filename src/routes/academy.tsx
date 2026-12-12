@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { ReachSwitch } from "@/components/ReachSwitch";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { useAuth } from "@/hooks/useAuth";
@@ -21,13 +22,13 @@ import {
 export const Route = createFileRoute("/academy")({
   head: () => ({
     meta: [
-      { title: "CreaAcademy — Free Learning Pathways | CreaVerse" },
+      { title: "Academy — Free Learning Pathways | CreaReach | CreaVerse" },
       {
         name: "description",
         content:
           "Free learning pathways for Pakistani and global students — Matric, FSc, MDCAT, ECAT, CSS/PMS, university courses and career skills.",
       },
-      { property: "og:title", content: "CreaAcademy — CreaVerse" },
+      { property: "og:title", content: "Academy — CreaReach — CreaVerse" },
       {
         property: "og:description",
         content:
@@ -43,7 +44,7 @@ export const Route = createFileRoute("/academy")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "CollectionPage",
-          name: "CreaVerse CreaAcademy",
+          name: "CreaVerse Academy",
           description: "Free learning pathways for students.",
           url: `${brand.siteUrl}/academy`,
         }),
@@ -232,7 +233,7 @@ function AcademyPage() {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
-        title="CreaAcademy"
+        title="CreaReach"
         role={profile?.role}
         email={profile?.email}
         onSignOut={signOut}
@@ -241,9 +242,10 @@ function AcademyPage() {
         <BackButton />
       </div>
       <main className="mx-auto max-w-5xl px-6 pb-16">
+        <ReachSwitch active="academy" />
         <div className="mb-6">
           <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
-            CreaAcademy
+            Academy
           </h1>
           <p className="mt-2 text-muted-foreground">
             Free, curated pathways — Pakistani curriculum first, then world-class free universities
@@ -279,7 +281,7 @@ function AcademyPage() {
         <div className="relative mb-4">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
-            aria-label="Search the CreaAcademy"
+            aria-label="Search the Academy"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Search courses, subjects, exams…"
