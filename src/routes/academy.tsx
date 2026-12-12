@@ -21,13 +21,13 @@ import {
 export const Route = createFileRoute("/academy")({
   head: () => ({
     meta: [
-      { title: "Academy — Free Learning Pathways | CreaVerse" },
+      { title: "CreaAcademy — Free Learning Pathways | CreaVerse" },
       {
         name: "description",
         content:
           "Free learning pathways for Pakistani and global students — Matric, FSc, MDCAT, ECAT, CSS/PMS, university courses and career skills.",
       },
-      { property: "og:title", content: "Academy — CreaVerse" },
+      { property: "og:title", content: "CreaAcademy — CreaVerse" },
       {
         property: "og:description",
         content:
@@ -43,7 +43,7 @@ export const Route = createFileRoute("/academy")({
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "CollectionPage",
-          name: "CreaVerse Academy",
+          name: "CreaVerse CreaAcademy",
           description: "Free learning pathways for students.",
           url: `${brand.siteUrl}/academy`,
         }),
@@ -232,7 +232,7 @@ function AcademyPage() {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
-        title="Academy"
+        title="CreaAcademy"
         role={profile?.role}
         email={profile?.email}
         onSignOut={signOut}
@@ -243,7 +243,7 @@ function AcademyPage() {
       <main className="mx-auto max-w-5xl px-6 pb-16">
         <div className="mb-6">
           <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
-            Academy
+            CreaAcademy
           </h1>
           <p className="mt-2 text-muted-foreground">
             Free, curated pathways — Pakistani curriculum first, then world-class free universities
@@ -279,7 +279,7 @@ function AcademyPage() {
         <div className="relative mb-4">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <input
-            aria-label="Search the Academy"
+            aria-label="Search the CreaAcademy"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="Search courses, subjects, exams…"
@@ -408,7 +408,7 @@ function AcademyPage() {
                               }}
                               className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground transition hover:text-foreground"
                             >
-                              <Sparkles className="h-3 w-3" /> Ask the Mentor
+                              <Sparkles className="h-3 w-3" /> Ask CreaMentor
                             </Link>
                           </div>
                         </div>

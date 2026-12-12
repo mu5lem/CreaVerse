@@ -1,7 +1,7 @@
 import type { AcademyCategory, AcademyModule } from "@/lib/academy-data";
 import type { Subject } from "@/lib/mentor-data";
 
-/** Best-guess AI Mentor subject for a piece of text (resource title, class name…). */
+/** Best-guess CreaMentor subject for a piece of text (resource title, class name…). */
 export function mentorSubjectFor(text: string): Subject {
   const t = text.toLowerCase();
   if (/\bsat\b/.test(t)) return "SAT Prep";
@@ -32,7 +32,7 @@ export function flattenAcademy(data: AcademyCategory[]): FlatModule[] {
   );
 }
 
-/** Suggest up to `max` Academy resources for a class title (e.g. "Class 9 Physics"). */
+/** Suggest up to `max` CreaAcademy resources for a class title (e.g. "Class 9 Physics"). */
 export function suggestForText(data: AcademyCategory[], text: string, max = 2): FlatModule[] {
   const words = text
     .toLowerCase()

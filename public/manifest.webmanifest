@@ -25,17 +25,17 @@
   ],
   "shortcuts": [
     {
-      "name": "AI Mentor",
+      "name": "CreaMentor",
       "url": "/mentor",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Academy",
+      "name": "CreaAcademy",
       "url": "/academy",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Mind Garden",
+      "name": "CreaMind",
       "url": "/mind-garden",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     }

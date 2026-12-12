@@ -419,7 +419,7 @@ function StudentClass() {
                         }}
                         className="mt-3 inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                       >
-                        <Sparkles className="h-3 w-3" /> Ask the Mentor about this
+                        <Sparkles className="h-3 w-3" /> Ask CreaMentor about this
                       </Link>
 
                       {a.assignment_kind === "quiz" ? (

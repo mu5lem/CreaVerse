@@ -4,7 +4,7 @@ const envSite = (import.meta.env?.VITE_SITE_URL as string | undefined)?.trim().r
 export const brand = {
   name: "CreaVerse",
   /** Public site URL used in canonical/OG/sitemap. Set VITE_SITE_URL when deploying to your own domain. */
-  siteUrl: envSite || "https://spark-creaverse.lovable.app",
+  siteUrl: envSite || "https://creaverse.site",
   tagline: "Learn, Visualize, and Build Things",
   shortPitch: "A learning universe for everyone",
   fullPitch:

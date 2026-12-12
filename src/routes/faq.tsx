@@ -10,12 +10,13 @@ export const Route = createFileRoute("/faq")({
       {
         name: "description",
         content:
-          "Answers to common CreaVerse questions: joining classes, becoming a teacher, AI Mentor, grading, privacy, and more.",
+          "Answers to common CreaVerse questions: joining classes, becoming a teacher, CreaMentor, grading, privacy, and more.",
       },
       { property: "og:title", content: "CreaVerse FAQs" },
       {
         property: "og:description",
-        content: "Quick answers about using CreaVerse — classes, teachers, AI Mentor, and privacy.",
+        content:
+          "Quick answers about using CreaVerse — classes, teachers, CreaMentor, and privacy.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "/faq" },
@@ -55,11 +56,11 @@ const faqs = [
     a: "Teachers grade each student's submission per assignment — you'll see the grade and any written feedback on the assignment card in your class view.",
   },
   {
-    q: "What are School-in-a-Box, Outreach and Mind Garden?",
-    a: "CreaVerse has three groups. School-in-a-Box is the core: the AI Mentor, the Academy of free pathways, and your Classroom. Outreach brings opportunities, contests and communities together in one directory. Mind Garden holds your private journal and a memory game.",
+    q: "What are CreaSchool, CreaReach and CreaMind?",
+    a: "CreaVerse has three groups. CreaSchool is the core: the CreaMentor, the CreaAcademy of free pathways, and your CreaClass. CreaReach brings opportunities, contests and communities together in one directory. CreaMind holds your private journal and a memory game.",
   },
   {
-    q: "What is the AI Mentor?",
+    q: "What is the CreaMentor?",
     a: "A private tutor powered by AI. Pick a subject and level (school, college, university), then chat naturally — it answers in English or Urdu with worked examples.",
   },
   {

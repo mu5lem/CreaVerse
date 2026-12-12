@@ -1,6 +1,6 @@
 # CreaVerse
 
-> A Pakistan-first learning platform for students, teachers, and creators, organised into three groups: School-in-a-Box (AI Mentor, Academy, Classroom), Outreach (opportunities, contests, community) and Mind Garden (journal and memory game).
+> A Pakistan-first learning platform for students, teachers, and creators, organised into three groups: CreaSchool (CreaMentor, CreaAcademy, CreaClass), CreaReach (opportunities, contests, community) and CreaMind (journal and memory game).
 
 CreaVerse helps learners from Matric and FSc through university and competitive exams, with a focus on underprivileged regions of Pakistan. It is free and open source (MIT).
 
@@ -8,7 +8,7 @@ CreaVerse helps learners from Matric and FSc through university and competitive 
 
 - [Home](/): Overview of the three groups.
 - [About](/about): Mission, motto, and the story behind CreaVerse.
-- [FAQ](/faq): Common questions about classes, teachers, privacy and the AI Mentor.
+- [FAQ](/faq): Common questions about classes, teachers, privacy and the CreaMentor.
 - [Contact](/contact): How to reach the team.
 
-AI Mentor, Academy, Outreach and Mind Garden are available without signing in. Guest Academy progress and journal entries are stored on the current device. Classroom access requires an account; accounts use a username and password, with no email needed.
+CreaMentor, CreaAcademy, CreaReach and CreaMind are available without signing in. Guest CreaAcademy progress and journal entries are stored on the current device. CreaClass access requires an account; accounts use a username and password, with no email needed.

@@ -1,29 +1,45 @@
-// @lovable.dev/vite-tanstack-config already includes the following — do NOT add them manually
-// or the app will break with duplicate plugins:
-//   - TanStack devtools (dev-only, first), tanstackStart, viteReact, tailwindcss, tsConfigPaths,
-//     nitro (build-only using cloudflare as a default target), VITE_* env injection, @ path alias,
-//     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
-// You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
-import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+// CreaVerse build config — plain Vite + TanStack Start + Nitro. No third-party hosting tooling.
+// Hosting target: set NITRO_PRESET (e.g. "vercel", "cloudflare-module", "netlify", "node-server").
+// On Vercel the preset is picked automatically; otherwise Nitro's default (node-server) is used.
+import { defineConfig, loadEnv } from "vite";
+import { tanstackStart } from "@tanstack/react-start/plugin/vite";
+import { nitro } from "nitro/vite";
+import viteReact from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import tsConfigPaths from "vite-tsconfig-paths";
 import { VitePWA } from "vite-plugin-pwa";
 import { workboxOptions } from "./scripts/pwa-workbox.mjs";
 
-// On Vercel, build with Nitro's `vercel` preset so SSR runs as a Vercel
-// function (Build Output API v3 in `.vercel/output`). Lovable's own builds
-// keep their forced Cloudflare target — this override applies outside Lovable.
 const isVercelBuild = Boolean(process.env["VERCEL"]);
 
-export default defineConfig({
-  ...(isVercelBuild ? { nitro: { preset: "vercel" } } : {}),
-  tanstackStart: {
-    // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
-    // nitro/vite builds from this
-    server: { entry: "server" },
-  },
-  vite: {
+export default defineConfig(({ command, mode }) => {
+  const env = loadEnv(mode, process.cwd(), "VITE_");
+  const define: Record<string, string> = {};
+  for (const [k, v] of Object.entries(env)) define[`import.meta.env.${k}`] = JSON.stringify(v);
+
+  return {
+    define,
+    css: { transformer: "lightningcss" },
+    resolve: {
+      alias: { "@": `${process.cwd()}/src` },
+      dedupe: [
+        "react",
+        "react-dom",
+        "react/jsx-runtime",
+        "react/jsx-dev-runtime",
+        "@tanstack/react-query",
+        "@tanstack/query-core",
+      ],
+    },
     // The on-device AI runs in an ES-module Web Worker.
     worker: { format: "es" },
     plugins: [
+      tailwindcss(),
+      tsConfigPaths({ projects: ["./tsconfig.json"] }),
+      // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
+      tanstackStart({ server: { entry: "server" } }),
+      ...(command === "build" ? [nitro(isVercelBuild ? { preset: "vercel" } : {})] : []),
+      viteReact(),
       VitePWA({
         registerType: "autoUpdate",
         // Pages are served from the Nitro client output, not Vite's default "dist".
@@ -35,5 +51,5 @@ export default defineConfig({
         workbox: workboxOptions,
       }),
     ],
-  },
+  };
 });

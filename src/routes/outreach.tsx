@@ -60,6 +60,12 @@ const directoryQuery = queryOptions({
   staleTime: Infinity,
 });
 
+const TAB_LABEL: Record<string, string> = {
+  opportunities: "CreaPaths",
+  contests: "CreaArena",
+  community: "CreaCircle",
+};
+
 export const Route = createFileRoute("/outreach")({
   validateSearch: (s: Record<string, unknown>) => ({
     tab:
@@ -70,16 +76,16 @@ export const Route = createFileRoute("/outreach")({
   loader: ({ context }) => context.queryClient.ensureQueryData(directoryQuery),
   head: () => ({
     meta: [
-      { title: "Outreach — Opportunities, Contests & Community | CreaVerse" },
+      { title: "CreaReach — CreaPaths, CreaArena & CreaCircle | CreaVerse" },
       {
         name: "description",
         content:
-          "Explore Pakistani and global scholarships, universities, contests and learning communities in CreaVerse Outreach.",
+          "Explore Pakistani and global scholarships, universities, contests and learning communities in CreaVerse CreaReach.",
       },
-      { property: "og:title", content: "Outreach — CreaVerse" },
+      { property: "og:title", content: "CreaReach — CreaVerse" },
       {
         property: "og:description",
-        content: "Opportunities, contests and community in one directory.",
+        content: "CreaPaths, CreaArena and CreaCircle in one directory.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -87,7 +93,7 @@ export const Route = createFileRoute("/outreach")({
   }),
   errorComponent: () => (
     <p role="alert" className="p-6">
-      Outreach could not load. Please try again.
+      CreaReach could not load. Please try again.
     </p>
   ),
   notFoundComponent: () => <p className="p-6">Directory not found.</p>,
@@ -211,7 +217,7 @@ function OutreachPage() {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
-        title="Outreach"
+        title="CreaReach"
         role={profile?.role}
         email={profile?.email}
         onSignOut={signOut}
@@ -220,19 +226,19 @@ function OutreachPage() {
         <BackButton />
       </div>
       <main className="mx-auto max-w-6xl px-6 pb-16">
-        <h1 className="font-display text-4xl text-foreground">Outreach</h1>
+        <h1 className="font-display text-4xl text-foreground">CreaReach</h1>
         <input
-          aria-label="Search Outreach"
+          aria-label="Search CreaReach"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Search opportunities, contests and communities"
+          placeholder="Search CreaPaths, CreaArena and CreaCircle"
           className="mt-6 w-full rounded-lg border border-input bg-background px-4 py-3 text-sm"
         />
-        <nav aria-label="Outreach tabs" className="my-5 flex flex-wrap gap-2">
+        <nav aria-label="CreaReach tabs" className="my-5 flex flex-wrap gap-2">
           {tabs.map((t) => (
             <Button asChild variant={active === t ? "default" : "outline"} key={t}>
               <Link to="/outreach" search={{ tab: t, q }}>
-                {t[0].toUpperCase() + t.slice(1)} {searched[t].length}
+                {TAB_LABEL[t] ?? t} {searched[t].length}
               </Link>
             </Button>
           ))}

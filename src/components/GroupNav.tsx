@@ -13,24 +13,24 @@ export function GroupNav({ role }: { role: string }) {
     <nav aria-label="Learning groups" className="mb-10 grid gap-4 lg:grid-cols-4">
       <section className="min-w-0 rounded-lg border border-border bg-card p-5 lg:col-span-2 sm:p-6">
         <GraduationCap className="mb-4 h-7 w-7 text-ember" />
-        <h2 className="break-words font-display text-2xl text-foreground">School-in-a-Box</h2>
+        <h2 className="break-words font-display text-2xl text-foreground">CreaSchool</h2>
         <div className="mt-5 flex flex-wrap gap-2">
           <Button asChild variant="outline">
             <Link to="/mentor">
               <Bot />
-              AI Mentor
+              CreaMentor
             </Link>
           </Button>
           <Button asChild variant="outline">
             <Link to="/academy">
               <BookOpen />
-              Academy
+              CreaAcademy
             </Link>
           </Button>
           <Button asChild variant="outline">
             <Link to={dashboard} hash="my-classes">
               <GraduationCap />
-              Classroom
+              CreaClass
             </Link>
           </Button>
         </div>
@@ -42,10 +42,10 @@ export function GroupNav({ role }: { role: string }) {
       >
         <Compass className="mb-4 h-7 w-7 text-foreground" />
         <h2 className="flex items-center justify-between gap-2 font-display text-xl text-foreground">
-          Outreach
+          CreaReach
           <ArrowUpRight className="h-4 w-4 shrink-0" />
         </h2>
-        <p className="mt-3 text-sm text-muted-foreground">Opportunities · Contests · Community</p>
+        <p className="mt-3 text-sm text-muted-foreground">CreaPaths · CreaArena · CreaCircle</p>
       </Link>
       <Link
         to="/mind-garden"
@@ -54,10 +54,10 @@ export function GroupNav({ role }: { role: string }) {
       >
         <Flower2 className="mb-4 h-7 w-7 text-ember" />
         <h2 className="flex items-center justify-between gap-2 font-display text-xl text-foreground">
-          Mind Garden
+          CreaMind
           <ArrowUpRight className="h-4 w-4 shrink-0" />
         </h2>
-        <p className="mt-3 text-sm text-muted-foreground">Journal · Memory Game</p>
+        <p className="mt-3 text-sm text-muted-foreground">CreaJournal · CreaMemory</p>
       </Link>
     </nav>
   );

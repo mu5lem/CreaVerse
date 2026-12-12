@@ -3,7 +3,7 @@ import { BookOpen, X } from "lucide-react";
 import type { AcademyCategory } from "@/lib/academy-data";
 import { flattenAcademy } from "@/lib/academy-utils";
 
-/** Inline picker that lets a teacher choose an Academy resource to attach to an assignment. */
+/** Inline picker that lets a teacher choose a CreaAcademy resource to attach to an assignment. */
 export function AcademyPicker({ onPick }: { onPick: (url: string) => void }) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<AcademyCategory[] | null>(null);
@@ -31,7 +31,7 @@ export function AcademyPicker({ onPick }: { onPick: (url: string) => void }) {
         onClick={() => setOpen(true)}
         className="inline-flex items-center gap-1 rounded-lg border border-input px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
       >
-        <BookOpen className="h-4 w-4" /> Pick from Academy
+        <BookOpen className="h-4 w-4" /> Pick from CreaAcademy
       </button>
     );
   }
@@ -40,16 +40,16 @@ export function AcademyPicker({ onPick }: { onPick: (url: string) => void }) {
       <div className="flex items-center gap-2">
         <input
           autoFocus
-          aria-label="Search Academy resources"
+          aria-label="Search CreaAcademy resources"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search Academy…"
+          placeholder="Search CreaAcademy…"
           className="w-full rounded-md border border-input bg-background px-3 py-1.5 text-sm"
         />
         <button
           type="button"
           onClick={() => setOpen(false)}
-          aria-label="Close Academy picker"
+          aria-label="Close CreaAcademy picker"
           className="text-muted-foreground hover:text-foreground"
         >
           <X className="h-4 w-4" />

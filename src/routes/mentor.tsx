@@ -48,13 +48,13 @@ export const Route = createFileRoute("/mentor")({
   }),
   head: () => ({
     meta: [
-      { title: "AI Mentor — Personalized Study Help | CreaVerse" },
+      { title: "CreaMentor — Personalized Study Help | CreaVerse" },
       {
         name: "description",
         content:
           "Ask an AI mentor for study help across subjects and take practice quizzes tailored to school, college, and university levels.",
       },
-      { property: "og:title", content: "AI Mentor — CreaVerse" },
+      { property: "og:title", content: "CreaMentor — CreaVerse" },
       {
         property: "og:description",
         content: "Personalized AI study help and quizzes for Pakistani and global students.",
@@ -84,7 +84,7 @@ function MentorPage() {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
-        title="AI Mentor"
+        title="CreaMentor"
         role={profile?.role}
         email={profile?.email}
         onSignOut={signOut}
@@ -109,13 +109,13 @@ function MentorPage() {
             onClick={() => setTab("chat")}
             className={`rounded-full px-5 py-1.5 text-sm font-medium transition ${tab === "chat" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
-            Mentor Chat
+            CreaChat
           </button>
           <button
             onClick={() => setTab("quiz")}
             className={`rounded-full px-5 py-1.5 text-sm font-medium transition ${tab === "quiz" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
-            Quiz
+            CreaQuiz
           </button>
         </div>
         {tab === "chat" ? (
@@ -165,7 +165,7 @@ function AiModeBar() {
         <div className="rounded-xl border border-border bg-card p-4 text-sm">
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-0 flex-1">
-              <div className="font-medium text-foreground">Get your offline AI Mentor</div>
+              <div className="font-medium text-foreground">Get your offline CreaMentor</div>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 One-time download of about {MODEL_APPROX_MB} MB — best on Wi-Fi. Afterwards the
                 mentor answers on your device without internet.
@@ -264,12 +264,12 @@ function MentorChat({
   const [level, setLevel] = useState<Level>("school");
   const greeting: Msg = {
     role: "assistant",
-    text: "Hi! I'm your AI Mentor. Pick a subject, level, and language — then ask me anything.",
+    text: "Hi! I'm your CreaMentor. Pick a subject, level, and language — then ask me anything.",
   };
   const [msgs, setMsgs] = useState<Msg[]>([greeting]);
   const [input, setInput, clearInput] = useDraft("draft:mentor:input");
   const [busy, setBusy] = useState(false);
-  // Deep link (e.g. from Academy): prefill the box once, but never send automatically.
+  // Deep link (e.g. from CreaAcademy): prefill the box once, but never send automatically.
   useEffect(() => {
     if (initialPrompt) setInput(initialPrompt);
     // eslint-disable-next-line react-hooks/exhaustive-deps

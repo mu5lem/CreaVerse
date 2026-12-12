@@ -20,13 +20,13 @@ export const Route = createFileRoute("/mind-garden")({
   }),
   head: () => ({
     meta: [
-      { title: "Mind Garden — Journal & Memory Game | CreaVerse" },
+      { title: "CreaMind — CreaJournal & CreaMemory | CreaVerse" },
       {
         name: "description",
         content:
           "Reflect on your learning in a private journal and unwind with the CreaVerse memory game.",
       },
-      { property: "og:title", content: "Mind Garden — CreaVerse" },
+      { property: "og:title", content: "CreaMind — CreaVerse" },
       {
         property: "og:description",
         content: "Private reflections and a memory game in one space.",
@@ -65,7 +65,7 @@ function MindGardenPage() {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
-        title="Mind Garden"
+        title="CreaMind"
         role={profile?.role}
         email={profile?.email}
         onSignOut={signOut}
@@ -74,19 +74,19 @@ function MindGardenPage() {
         <BackButton />
       </div>
       <div className="mx-auto max-w-3xl px-6 pb-8">
-        <h1 className="font-display text-4xl text-foreground">Mind Garden</h1>
+        <h1 className="font-display text-4xl text-foreground">CreaMind</h1>
         <p className="mt-3 text-sm text-muted-foreground">
           {streak} {streak === 1 ? "day" : "days"} journal streak
         </p>
-        <nav aria-label="Mind Garden tabs" className="mt-5 flex flex-wrap gap-2">
+        <nav aria-label="CreaMind tabs" className="mt-5 flex flex-wrap gap-2">
           <Button asChild variant={!game ? "default" : "outline"}>
             <Link to="/mind-garden" search={{ tab: "journal" }}>
-              Journal
+              CreaJournal
             </Link>
           </Button>
           <Button asChild variant={game ? "default" : "outline"}>
             <Link to="/mind-garden" search={{ tab: "minigame" }}>
-              Memory Game
+              CreaMemory
             </Link>
           </Button>
         </nav>

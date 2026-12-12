@@ -223,7 +223,7 @@ function AdminDashboard() {
         <section id="my-classes" className="scroll-mt-32">
           <h2 className="mt-10 font-display text-xl text-foreground">My Classes</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            Classroom activity across your teachers.
+            CreaClass activity across your teachers.
           </p>
           <TeacherActivitySection />
         </section>
