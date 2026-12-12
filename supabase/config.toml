@@ -1,1 +1,5 @@
 project_id = "qtwrapptlmjuhzojfsjs"
+
+[functions.ai-mentor]
+# Guests have no JWT; the function verifies signed-in users itself and rate-limits everyone.
+verify_jwt = false

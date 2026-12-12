@@ -2,6 +2,9 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Lang } from "@/lib/mentor-data";
 import type { Level } from "@/lib/mentor-prompt";
 
+const FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/ai-mentor`;
+const ANON_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+
 export type OnlineErrorCode = "network" | "busy" | "limit" | "unavailable";
 export class OnlineError extends Error {
   constructor(
@@ -12,10 +15,10 @@ export class OnlineError extends Error {
   }
 }
 
-/** Ask the server whether online mode is set up (GEMINI_API_KEY present). Never throws. */
+/** Ask the Supabase Edge Function whether online mode is set up (GEMINI_API_KEY secret). Never throws. */
 export async function fetchOnlineConfigured(): Promise<boolean> {
   try {
-    const res = await fetch("/api/ai", { cache: "no-store" });
+    const res = await fetch(FN_URL, { cache: "no-store", headers: { apikey: ANON_KEY } });
     if (!res.ok) return false;
     const data = (await res.json()) as { configured?: boolean };
     return data.configured === true;
@@ -25,7 +28,7 @@ export async function fetchOnlineConfigured(): Promise<boolean> {
 }
 
 async function post(body: unknown): Promise<Response> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const headers: Record<string, string> = { "Content-Type": "application/json", apikey: ANON_KEY };
   try {
     const { data } = await supabase.auth.getSession();
     if (data.session?.access_token) headers.Authorization = `Bearer ${data.session.access_token}`;
@@ -34,7 +37,7 @@ async function post(body: unknown): Promise<Response> {
   }
   let res: Response;
   try {
-    res = await fetch("/api/ai", {
+    res = await fetch(FN_URL, {
       method: "POST",
       headers,
       body: JSON.stringify(body),

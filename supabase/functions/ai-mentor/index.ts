@@ -1,0 +1,306 @@
+// Online AI Mentor gateway (Supabase Edge Function).
+// - GEMINI_API_KEY (Google AI Studio) is a Supabase *secret* and never reaches the browser.
+// - Works for guests and signed-in students; usage is limited per person (see consume_ai_quota).
+// - Deployed with verify_jwt = false because guests have no JWT; signed-in users are verified here.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const DEFAULT_BASE = "https://generativelanguage.googleapis.com/v1beta/openai";
+const DEFAULT_MODEL = "gemini-2.5-flash";
+
+const env = (k: string) => Deno.env.get(k) ?? "";
+const num = (v: string, d: number) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : d;
+};
+
+const CORS = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+  "Access-Control-Max-Age": "86400",
+};
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+
+// ---------- prompts (kept in sync with src/lib/mentor-prompt.ts, which the offline model uses) ----------
+type Level = "school" | "college" | "university";
+type Lang = "en" | "ur";
+
+function mentorSystemPrompt(o: { subject: string; lang: Lang; level: Level }) {
+  const lang = o.lang === "ur" ? "Reply in simple, clear Urdu." : "Reply in clear, simple English.";
+  const level = {
+    school: "The student is at school level (Matric / O-Level). Use simple words and everyday examples.",
+    college:
+      "The student is at college level (FSc / A-Level, MDCAT/ECAT prep). Use precise terminology.",
+    university: "The student is at university level. You may use advanced concepts and derivations.",
+  }[o.level];
+  const career = o.subject.toLowerCase().includes("career")
+    ? `\nCareer counseling mode: act like a warm career counselor. Ask one or two short questions about what the student enjoys and is good at, then suggest 3 fitting careers with the study path and scope (in Pakistan where relevant), with honest trade-offs.`
+    : "";
+  return `You are CreaVerse Mentor, a kind, patient study mentor for students. Selected subject: ${o.subject}.
+${level}
+${lang}
+Rules:
+- Answer the student's actual question directly, then explain step by step with one short example.
+- For greetings or small talk, reply briefly and warmly, then ask what they are studying.
+- Keep answers short and clear. Use short paragraphs. Write maths simply (LaTeX with $...$ is fine).
+- Be honest: if you are not sure, say so instead of guessing.
+- Politely decline cheating on live exams, adult content, illegal activity, and medical or legal advice.${career}`;
+}
+
+function quizMessages(o: {
+  subject: string;
+  topic: string;
+  level: Level;
+  difficulty: string;
+  lang: Lang;
+  count: number;
+}) {
+  const level = {
+    school: "school level (Matric / O-Level)",
+    college: "college level (FSc / A-Level / MDCAT / ECAT)",
+    university: "university undergraduate level",
+  }[o.level];
+  const lang = o.lang === "ur" ? "Write everything in clear Urdu." : "Write everything in clear English.";
+  const topic = o.topic
+    ? `Topic: ${o.topic}.`
+    : "Cover core ideas of the subject; do not repeat one narrow topic.";
+  return [
+    {
+      role: "system",
+      content: "You are a quiz generator for students. Output ONLY valid JSON. No markdown, no extra text.",
+    },
+    {
+      role: "user",
+      content: `Create ${o.count} ${o.difficulty} multiple-choice questions on "${o.subject}" at ${level}. ${topic} ${lang}
+Each question has exactly 4 options and one correct answer ("answer" is the index 0-3). Keep explanations to one short sentence.
+Format: {"questions":[{"q":"...","options":["...","...","...","..."],"answer":0,"explanation":"..."}]}`,
+    },
+  ];
+}
+
+// ---------- request validation ----------
+const isLevel = (v: unknown): v is Level => v === "school" || v === "college" || v === "university";
+const isLang = (v: unknown): v is Lang => v === "en" || v === "ur";
+const str = (v: unknown, max: number) =>
+  typeof v === "string" && v.trim().length > 0 && v.length <= max ? v.trim() : null;
+
+type Parsed =
+  | {
+      kind: "chat";
+      subject: string;
+      level: Level;
+      lang: Lang;
+      history: { role: "user" | "assistant"; content: string }[];
+      message: string;
+    }
+  | {
+      kind: "quiz";
+      subject: string;
+      level: Level;
+      lang: Lang;
+      topic: string;
+      difficulty: "easy" | "medium" | "hard";
+      count: number;
+    };
+
+function parse(b: Record<string, unknown>): Parsed | null {
+  const subject = str(b.subject, 80);
+  if (!subject) return null;
+  const level: Level = isLevel(b.level) ? b.level : "school";
+  const lang: Lang = isLang(b.lang) ? b.lang : "en";
+  if (b.kind === "chat") {
+    const message = str(b.message, 2000);
+    if (!message) return null;
+    const raw = Array.isArray(b.history) ? b.history.slice(-8) : [];
+    const history: { role: "user" | "assistant"; content: string }[] = [];
+    for (const m of raw) {
+      const r = (m as { role?: unknown })?.role;
+      const c = str((m as { content?: unknown })?.content, 4000);
+      if ((r === "user" || r === "assistant") && c) history.push({ role: r, content: c });
+    }
+    return { kind: "chat", subject, level, lang, history, message };
+  }
+  if (b.kind === "quiz") {
+    const d = b.difficulty;
+    const count = Number(b.count);
+    return {
+      kind: "quiz",
+      subject,
+      level,
+      lang,
+      topic: typeof b.topic === "string" ? b.topic.slice(0, 200) : "",
+      difficulty: d === "easy" || d === "hard" ? d : "medium",
+      count: Number.isInteger(count) ? Math.min(10, Math.max(3, count)) : 5,
+    };
+  }
+  return null;
+}
+
+// ---------- limits ----------
+async function hmac(secret: string, value: string) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
+  return [...new Uint8Array(sig)].map((x) => x.toString(16).padStart(2, "0")).join("").slice(0, 40);
+}
+
+function clientIp(req: Request) {
+  const h = req.headers;
+  return (
+    h.get("cf-connecting-ip") ||
+    h.get("x-real-ip") ||
+    h.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "unknown"
+  );
+}
+
+async function enforceQuota(req: Request, secret: string): Promise<Response | null> {
+  const url = env("SUPABASE_URL");
+  const serviceKey = env("SUPABASE_SERVICE_ROLE_KEY");
+  if (!url || !serviceKey) return json(503, { error: "unavailable" });
+  const sb = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+
+  const auth = req.headers.get("authorization") ?? "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  let userId: string | null = null;
+  if (token.split(".").length === 3) {
+    const { data } = await sb.auth.getUser(token).catch(() => ({ data: null }));
+    userId = data?.user?.id ?? null; // invalid/expired token just counts as a guest
+  }
+  const subject = userId
+    ? `u:${await hmac(secret, userId)}`
+    : `g:${await hmac(secret, clientIp(req))}`;
+  const { data, error } = await sb.rpc("consume_ai_quota", {
+    _subject: subject,
+    _day_limit: userId ? num(env("AI_USER_DAILY"), 100) : num(env("AI_GUEST_DAILY"), 30),
+    _minute_limit: num(env("AI_PER_MINUTE"), 8),
+  });
+  if (error || !data || typeof data !== "object") {
+    console.error("ai quota check failed", error?.message);
+    return json(503, { error: "unavailable" }); // fail closed so the key can't be drained
+  }
+  const r = data as { allowed?: boolean; reason?: string };
+  if (r.allowed) return null;
+  return json(429, { error: r.reason === "slow_down" ? "slow_down" : "daily_limit" });
+}
+
+// ---------- Gemini ----------
+function callGemini(payload: Record<string, unknown>, key: string) {
+  const base = (env("GEMINI_BASE_URL") || DEFAULT_BASE).replace(/\/$/, "");
+  return fetch(`${base}/chat/completions`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: env("GEMINI_MODEL") || DEFAULT_MODEL, ...payload }),
+    signal: AbortSignal.timeout(30_000),
+  });
+}
+function upstreamFailure(status: number) {
+  if (status === 429) return json(429, { error: "busy" });
+  console.error("gemini upstream error status", status); // status only — never bodies or keys
+  return json(502, { error: "unavailable" });
+}
+
+function toClientStream(upstream: ReadableStream<Uint8Array>) {
+  const dec = new TextDecoder();
+  const enc = new TextEncoder();
+  let buf = "";
+  return upstream.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, ctrl) {
+        buf += dec.decode(chunk, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() ?? "";
+        for (const line of lines) {
+          const l = line.trim();
+          if (!l.startsWith("data:")) continue;
+          const data = l.slice(5).trim();
+          if (!data || data === "[DONE]") continue;
+          try {
+            const t = JSON.parse(data)?.choices?.[0]?.delta?.content;
+            if (typeof t === "string" && t) ctrl.enqueue(enc.encode(`data: ${JSON.stringify({ t })}\n\n`));
+          } catch {
+            /* ignore partial chunk */
+          }
+        }
+      },
+      flush(ctrl) {
+        ctrl.enqueue(enc.encode("data: [DONE]\n\n"));
+      },
+    }),
+  );
+}
+
+// ---------- entry ----------
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  const key = env("GEMINI_API_KEY");
+  if (req.method === "GET") return json(200, { configured: Boolean(key) });
+  if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
+  if (!key) return json(503, { error: "not_configured" });
+
+  const raw = await req.text();
+  if (raw.length > 30_000) return json(413, { error: "too_large" });
+  let body: Parsed | null = null;
+  try {
+    const j = JSON.parse(raw);
+    body = j && typeof j === "object" ? parse(j as Record<string, unknown>) : null;
+  } catch {
+    body = null;
+  }
+  if (!body) return json(400, { error: "bad_request" });
+
+  const blocked = await enforceQuota(req, key);
+  if (blocked) return blocked;
+
+  try {
+    if (body.kind === "chat") {
+      const res = await callGemini(
+        {
+          stream: true,
+          temperature: 0.7,
+          max_tokens: 900,
+          messages: [
+            { role: "system", content: mentorSystemPrompt(body) },
+            ...body.history,
+            { role: "user", content: body.message },
+          ],
+        },
+        key,
+      );
+      if (!res.ok || !res.body) return upstreamFailure(res.status);
+      return new Response(toClientStream(res.body), {
+        headers: {
+          ...CORS,
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Accel-Buffering": "no",
+        },
+      });
+    }
+    const res = await callGemini(
+      {
+        temperature: 0.6,
+        max_tokens: 2500,
+        response_format: { type: "json_object" },
+        messages: quizMessages(body),
+      },
+      key,
+    );
+    if (!res.ok) return upstreamFailure(res.status);
+    const out = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+    const text = out.choices?.[0]?.message?.content?.trim() ?? "";
+    return text ? json(200, { text }) : json(502, { error: "unavailable" });
+  } catch (err) {
+    console.error("ai gateway failed", err instanceof Error ? err.name : "error");
+    return json(502, { error: "unavailable" });
+  }
+});

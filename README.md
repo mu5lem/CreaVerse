@@ -95,7 +95,7 @@ bun run dev            # http://localhost:8080
 3. In **Authentication → Providers → Email**, keep email sign-in enabled and **turn off "Confirm email"**. Accounts use an internal address like `username@users.creaverse.local`, so no email is ever sent.
 4. Create a private storage bucket named `classroom-files`.
 5. Make yourself admin: `insert into admin_users(user_id) values ('<your-user-id>'); update profiles set role='admin' where id='<your-user-id>';`
-6. Optional: set `GEMINI_API_KEY` (Google AI Studio) as a server secret to turn on the **Online** AI Mentor (guests included, with per-person daily limits). Without it the Mentor runs on-device only. Never expose the key with a `VITE_` prefix.
+6. Optional: add `GEMINI_API_KEY` (Google AI Studio) under Supabase Dashboard → Edge Functions → Secrets (function `ai-mentor`, deployed from `supabase/functions/ai-mentor`) to turn on the **Online** AI Mentor (guests included, with per-person daily limits). Without it the Mentor runs on-device only. Never expose the key with a `VITE_` prefix.
 
 ## Deploying
 
