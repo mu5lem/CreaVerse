@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from "react";
 import type { WorkerIn, WorkerOut } from "@/workers/ai.worker";
 
-export const MODEL_ID = "onnx-community/Qwen3-0.6B-ONNX";
-/** Approximate one-time download size of the q4f16 weights. */
-export const MODEL_APPROX_MB = 570;
+import { savedBytes } from "@/lib/chunked-download";
+import { MODEL_ID, PLANS, detectPlan, modelFileUrl, type ModelPlan } from "@/lib/offline-plan";
+
+export { MODEL_ID };
 /** Chat context sent to the model: only the last few messages, to protect low-end phones. */
 export const CONTEXT_MESSAGES = 4;
 export const MAX_NEW_TOKENS = 400;
@@ -24,6 +25,12 @@ export interface AiState {
   device: "webgpu" | "wasm" | null;
   note: string;
   error: string;
+  /** The one model file chosen for this device (known before any download). */
+  plan: ModelPlan | null;
+  /** Bytes of the model already saved from an interrupted download. */
+  partial: number;
+  /** GPU weights are stored but the GPU could not run them; the CPU version is offered. */
+  canTryCpu: boolean;
 }
 
 let state: AiState = {
@@ -33,6 +40,9 @@ let state: AiState = {
   device: null,
   note: "",
   error: "",
+  plan: null,
+  partial: 0,
+  canTryCpu: false,
 };
 const listeners = new Set<() => void>();
 function set(patch: Partial<AiState>) {
@@ -70,7 +80,7 @@ function getWorker(): Worker {
     } else if (m.type === "status") {
       set({ note: m.message });
     } else if (m.type === "ready") {
-      set({ phase: "ready", device: m.device, note: "", error: "" });
+      set({ phase: "ready", device: m.device, note: "", error: "", canTryCpu: false });
       readyWaiters.forEach((w) => w.resolve());
       readyWaiters = [];
     } else if (m.type === "token") {
@@ -83,7 +93,7 @@ function getWorker(): Worker {
         jobs.get(m.id)?.reject(new Error(m.message));
         jobs.delete(m.id);
       } else {
-        set({ phase: "error", error: m.message });
+        set({ phase: "error", error: m.message, canTryCpu: m.canTryCpu === true });
         readyWaiters.forEach((w) => w.reject(new Error(m.message)));
         readyWaiters = [];
       }
@@ -101,43 +111,78 @@ function getWorker(): Worker {
   return worker;
 }
 
-/** True when the model weights are already stored in this browser (so no download is needed). */
-export async function isModelCached(): Promise<boolean> {
+/** Is a complete model file stored on this device? Also reports bytes saved from an unfinished download. */
+async function inspectStorage(): Promise<{ cached: boolean; partial: number }> {
   try {
-    if (typeof caches === "undefined") return false;
+    if (typeof caches === "undefined") return { cached: false, partial: 0 };
     const cache = await caches.open("transformers-cache");
     const keys = await cache.keys();
-    return keys.some((r) => r.url.includes(MODEL_ID) && /model_q4(f16)?\.onnx/.test(r.url));
+    const wanted = modelFileUrl(state.plan ?? PLANS.cpu);
+    const cached = keys.some((r) => r.url === wanted);
+    let partial = 0;
+    if (!cached) {
+      partial = await savedBytes({
+        bytes: (state.plan ?? PLANS.cpu).bytes,
+        partsCache: "creaverse-model-parts",
+      });
+    }
+    return { cached, partial };
   } catch {
-    return false;
+    return { cached: false, partial: 0 };
   }
 }
 
+const busyOrReady = () => ["downloading", "loading", "ready"].includes(state.phase);
 let started = false;
-/** Call once when the Mentor opens. Only checks storage; the model is loaded when first needed. */
+/** Call once when the Mentor opens. Only checks this device and storage; nothing is downloaded. */
 export async function initOfflineAi() {
   if (typeof window === "undefined" || started) return;
-  const cached = await isModelCached();
-  if (state.phase === "downloading" || state.phase === "ready") return;
-  set({ phase: cached ? "downloaded" : "needs-download" });
+  if (busyOrReady()) return;
+  const plan = state.plan ?? (await detectPlan());
+  if (!state.plan) set({ plan });
+  const { cached, partial } = await inspectStorage();
+  if (busyOrReady()) return;
+  set({ phase: cached ? "downloaded" : "needs-download", partial: cached ? 0 : partial });
 }
 
-/** Begin download (first time) or load from browser storage. */
+/** Begin the download (first time, or resuming) or load from browser storage. */
 export function startOfflineAi() {
   if (typeof window === "undefined" || started) return;
+  const plan = state.plan;
+  if (!plan) {
+    // Plan not known yet (very first tick): decide it, then start.
+    void detectPlan().then((p) => {
+      set({ plan: p });
+      startOfflineAi();
+    });
+    return;
+  }
   started = true;
-  set({ phase: "loading", error: "", note: "" });
+  set({ phase: "loading", error: "", note: "", canTryCpu: false });
   // Ask the browser not to evict the downloaded model when storage runs low.
   navigator.storage?.persist?.().catch(() => {});
-  getWorker().postMessage({ type: "load" } satisfies WorkerIn);
+  getWorker().postMessage({ type: "load", plan } satisfies WorkerIn);
 }
 
+/** Resume after an error or a dropped connection. Pieces already saved are kept. */
 export function retryOfflineAi() {
   started = false;
   worker?.terminate();
   worker = null;
   startOfflineAi();
 }
+
+/** Only on the student's explicit confirmation: download the CPU version instead of the GPU one. */
+export function switchToCpuModel() {
+  started = false;
+  worker?.terminate();
+  worker = null;
+  set({ plan: PLANS.cpu, canTryCpu: false, partial: 0 });
+  startOfflineAi();
+}
+
+/** True while a download or model start is in progress (used to postpone page reloads). */
+export const isOfflineAiBusy = () => state.phase === "downloading" || state.phase === "loading";
 
 function whenReady(): Promise<void> {
   if (state.phase === "ready") return Promise.resolve();

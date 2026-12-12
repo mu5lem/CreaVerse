@@ -13,12 +13,13 @@ import {
 import ortMjsUrl from "../../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.mjs?url";
 import ortWasmUrl from "../../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.wasm?url";
 
-export const MODEL_ID = "onnx-community/Qwen3-0.6B-ONNX";
+import { downloadToCache } from "../lib/chunked-download";
+import { MODEL_ID, modelFileUrl, type ModelPlan } from "../lib/offline-plan";
 
 type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
 export type WorkerIn =
-  | { type: "load" }
+  | { type: "load"; plan: ModelPlan }
   | {
       type: "generate";
       id: number;
@@ -33,7 +34,7 @@ export type WorkerOut =
   | { type: "ready"; device: "webgpu" | "wasm"; dtype: string }
   | { type: "token"; id: number; text: string }
   | { type: "done"; id: number; text: string }
-  | { type: "error"; id?: number; message: string };
+  | { type: "error"; id?: number; message: string; canTryCpu?: boolean };
 
 const ctx = self as unknown as DedicatedWorkerGlobalScope;
 const post = (m: WorkerOut) => ctx.postMessage(m);
@@ -65,52 +66,65 @@ function onProgress(p: { status: string; file?: string; loaded?: number; total?:
 let tokenizer: PreTrainedTokenizer | null = null;
 let model: PreTrainedModel | null = null;
 let loading: Promise<void> | null = null;
+let activePlan: ModelPlan | null = null;
+let weightsStored = false;
 
-async function tryLoad(device: "webgpu" | "wasm", dtype: "q4f16" | "q4") {
+// ---- Resumable weight download (see lib/chunked-download.ts) -----------------------------
+const PARTS_CACHE = "creaverse-model-parts";
+const MODEL_CACHE = "transformers-cache";
+
+/** Returns true when the weights are stored; false if resumable mode is unavailable. */
+function ensureWeights(plan: ModelPlan): Promise<boolean> {
+  return downloadToCache({
+    url: modelFileUrl(plan),
+    bytes: plan.bytes,
+    finalCache: MODEL_CACHE,
+    partsCache: PARTS_CACHE,
+    partPrefix: plan.dtype,
+    onProgress: (loaded, total) => post({ type: "progress", loaded, total }),
+  });
+}
+
+/** Remove model files from earlier attempts that this device will not use (frees storage). */
+async function removeUnusedModelFiles(plan: ModelPlan) {
+  try {
+    const cache = await caches.open(MODEL_CACHE);
+    for (const req of await cache.keys()) {
+      if (/\/onnx\/model[^/]*\.onnx(_data)?$/.test(req.url) && req.url !== modelFileUrl(plan)) {
+        await cache.delete(req);
+      }
+    }
+  } catch {
+    /* best effort */
+  }
+}
+
+async function load(plan: ModelPlan) {
+  activePlan = plan;
+  files.clear();
+  tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, { progress_callback: onProgress });
+  // 1) Get the one file this device needs (resumable, a single download, never a second model).
+  weightsStored = await ensureWeights(plan);
+  // 2) Create the model session from the stored file. No other model is ever tried automatically.
   files.clear();
   model = await AutoModelForCausalLM.from_pretrained(MODEL_ID, {
-    dtype,
-    device,
+    dtype: plan.dtype,
+    device: plan.device,
     progress_callback: onProgress,
   });
-  post({ type: "ready", device, dtype });
+  post({ type: "ready", device: plan.device, dtype: plan.dtype });
+  void removeUnusedModelFiles(plan);
 }
 
-async function load() {
-  tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, { progress_callback: onProgress });
-
-  // 1) WebGPU with the compact q4f16 weights (~570 MB).
-  const hasGpu = "gpu" in self.navigator;
-  if (hasGpu) {
-    try {
-      await tryLoad("webgpu", "q4f16");
-      return;
-    } catch (err) {
-      console.warn("WebGPU load failed, falling back to CPU (wasm)", err);
-      post({ type: "status", message: "WebGPU is not available here — using CPU mode…" });
-    }
+function ensureLoaded(plan?: ModelPlan) {
+  if (!loading) {
+    if (!plan) throw new Error("The AI engine has not been started.");
+    loading = load(plan).catch((err) => {
+      loading = null;
+      model = null;
+      throw err;
+    });
   }
-  // 2) CPU (wasm) with the same compact weights.
-  try {
-    await tryLoad("wasm", "q4f16");
-    return;
-  } catch (err) {
-    console.warn("q4f16 is not supported on CPU here, trying the CPU-compatible q4 weights", err);
-  }
-  // 3) Last resort for CPUs without fp16 support: the larger q4 weights (never fp16/fp32).
-  post({
-    type: "status",
-    message: "This phone needs the CPU-compatible model version (larger download, ~920 MB)…",
-  });
-  await tryLoad("wasm", "q4");
-}
-
-function ensureLoaded() {
-  loading ??= load().catch((err) => {
-    loading = null;
-    model = null;
-    throw err;
-  });
   return loading;
 }
 
@@ -149,7 +163,15 @@ async function generate(msg: Extract<WorkerIn, { type: "generate" }>) {
 ctx.onmessage = (e: MessageEvent<WorkerIn>) => {
   const msg = e.data;
   if (msg.type === "load") {
-    ensureLoaded().catch((err) => post({ type: "error", message: errMsg(err) }));
+    ensureLoaded(msg.plan).catch((err) =>
+      post({
+        type: "error",
+        message: errMsg(err),
+        // The weights are on the device but the GPU could not run them: the student may choose
+        // the CPU version (a different, explicitly confirmed download).
+        canTryCpu: activePlan?.device === "webgpu" && weightsStored,
+      }),
+    );
   } else if (msg.type === "generate") {
     generate(msg).catch((err) => post({ type: "error", id: msg.id, message: errMsg(err) }));
   }

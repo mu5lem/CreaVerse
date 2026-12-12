@@ -58,7 +58,21 @@ export function initPwa() {
   // `ready` resolves once a worker is active, i.e. after the app shell was pre-cached.
   navigator.serviceWorker.ready.then(() => set({ offlineReady: true })).catch(() => {});
   import("virtual:pwa-register")
-    .then(({ registerSW }) => registerSW({ immediate: true }))
+    .then(async ({ registerSW }) => {
+      const { isOfflineAiBusy } = await import("@/lib/offline-ai");
+      registerSW({
+        immediate: true,
+        // A new version is ready. Never reload the page while the offline model is downloading
+        // or starting (that would cancel it); wait until it is idle.
+        onNeedReload: () => {
+          const tryReload = () => {
+            if (isOfflineAiBusy()) setTimeout(tryReload, 5000);
+            else window.location.reload();
+          };
+          tryReload();
+        },
+      });
+    })
     .catch((err) => console.warn("Offline support unavailable", err));
 }
 

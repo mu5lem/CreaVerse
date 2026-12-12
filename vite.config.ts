@@ -33,6 +33,16 @@ export default defineConfig(({ command, mode }) => {
     },
     // The on-device AI runs in an ES-module Web Worker.
     worker: { format: "es" },
+    // Dev server: listen on all interfaces, port 8080 (what preview tools and phones on your
+    // network expect). Hosting sandboxes that set LOVABLE_SANDBOX / DEV_SERVER__PROJECT_PATH
+    // also need a fixed port and any host name.
+    server: {
+      host: "::",
+      port: 8080,
+      ...(process.env["LOVABLE_SANDBOX"] === "1" || process.env["DEV_SERVER__PROJECT_PATH"]
+        ? { strictPort: true, allowedHosts: true as const, hmr: { overlay: false } }
+        : {}),
+    },
     plugins: [
       tailwindcss(),
       tsConfigPaths({ projects: ["./tsconfig.json"] }),

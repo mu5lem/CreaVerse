@@ -5,12 +5,23 @@ import { BackButton } from "@/components/BackButton";
 import { useAuth } from "@/hooks/useAuth";
 import { SUBJECTS, type Subject, type Lang } from "@/lib/mentor-data";
 import { hasUrdu, isMostlyUrdu, urduProps } from "@/lib/urdu";
+import { PLANS } from "@/lib/offline-plan";
 import type { Level } from "@/lib/mentor-prompt";
 import {
-  MODEL_APPROX_MB,
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   formatMB,
   initOfflineAi,
   retryOfflineAi,
+  switchToCpuModel,
   startOfflineAi,
   useOfflineAi,
 } from "@/lib/offline-ai";
@@ -134,6 +145,12 @@ function AiModeBar() {
   if (ai.phase === "checking") return null;
   const downloadedOrLoaded = ["downloaded", "loading", "ready"].includes(ai.phase);
   const pct = ai.total > 0 ? Math.min(100, Math.round((ai.loaded / ai.total) * 100)) : 0;
+  const sizeMB = formatMB(ai.plan?.bytes ?? 0);
+  const modeLabel = ai.plan ? `${ai.plan.label} mode` : "";
+  const resumeNote =
+    ai.partial > 0
+      ? ` ${formatMB(ai.partial)} MB are already saved — it will continue from there.`
+      : "";
   const modeBtn = (m: "online" | "offline", label: string) => (
     <button
       type="button"
@@ -167,8 +184,9 @@ function AiModeBar() {
             <div className="min-w-0 flex-1">
               <div className="font-medium text-foreground">Get your offline CreaMentor</div>
               <p className="mt-0.5 text-xs text-muted-foreground">
-                One-time download of about {MODEL_APPROX_MB} MB — best on Wi-Fi. Afterwards the
-                mentor answers on your device without internet.
+                One-time download of {sizeMB} MB ({modeLabel}, chosen for this device) — best on
+                Wi-Fi. If the connection drops, it resumes where it stopped.{resumeNote} Afterwards
+                the mentor answers on your device without internet.
               </p>
             </div>
             <button
@@ -176,7 +194,8 @@ function AiModeBar() {
               onClick={() => startOfflineAi()}
               className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-medium text-primary-foreground hover:opacity-90"
             >
-              <Download className="h-3.5 w-3.5" /> Download ({MODEL_APPROX_MB} MB)
+              <Download className="h-3.5 w-3.5" /> {ai.partial > 0 ? "Resume" : "Download"} (
+              {sizeMB} MB)
             </button>
           </div>
         </div>
@@ -189,8 +208,7 @@ function AiModeBar() {
             onClick={() => startOfflineAi()}
             className="inline-flex items-center gap-1 font-medium text-foreground underline"
           >
-            <Download className="h-3 w-3" /> Download the offline mentor ({MODEL_APPROX_MB} MB, one
-            time)
+            <Download className="h-3 w-3" /> Download the offline mentor ({sizeMB} MB, one time)
           </button>
         </p>
       )}
@@ -234,17 +252,37 @@ function AiModeBar() {
       )}
       {ai.phase === "error" && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-4">
-          <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-            The offline AI could not start on this phone or browser, so offline mode gives basic
-            built-in answers. {ai.error && <span className="opacity-70">({ai.error})</span>}
-          </p>
-          <button
-            type="button"
-            onClick={() => retryOfflineAi()}
-            className="rounded-full border border-border px-3 py-1 text-xs text-foreground hover:bg-secondary"
-          >
-            Try again
-          </button>
+          {ai.canTryCpu ? (
+            <>
+              <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+                The model was downloaded, but this device's graphics chip cannot run it. Offline
+                mode still gives basic built-in answers. You can download a version that runs on the
+                processor instead ({formatMB(PLANS.cpu.bytes)} MB) — only if you want to.
+              </p>
+              <button
+                type="button"
+                onClick={() => switchToCpuModel()}
+                className="rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground hover:opacity-90"
+              >
+                Download CPU version ({formatMB(PLANS.cpu.bytes)} MB)
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="min-w-0 flex-1 text-xs text-muted-foreground">
+                The offline AI could not finish starting, so offline mode gives basic built-in
+                answers. Anything already downloaded is saved.{" "}
+                {ai.error && <span className="opacity-70">({ai.error})</span>}
+              </p>
+              <button
+                type="button"
+                onClick={() => retryOfflineAi()}
+                className="rounded-full border border-border px-3 py-1 text-xs text-foreground hover:bg-secondary"
+              >
+                Resume
+              </button>
+            </>
+          )}
         </div>
       )}
     </div>
@@ -323,8 +361,8 @@ function MentorChat({
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
   }, [msgs]);
 
+  const [confirmClear, setConfirmClear] = useState(false);
   const clearHistory = async () => {
-    if (!confirm("Clear all saved chats for this subject? This cannot be undone.")) return;
     clearLocalMentorHistory(owner, subject);
     if (!user) {
       setMsgs([greeting]);
@@ -368,22 +406,14 @@ function MentorChat({
       const history = msgs
         .filter((m, i) => !(i === 0 && m.role === "assistant" && m.text === greeting.text))
         .map((m) => ({ role: m.role, content: m.text }));
-      let started = false;
+      // Always rebuild from the messages up to and including the question, so the question is
+      // never replaced (the updater must be pure: React may run it twice).
       const result = await hybridChat({ subject, lang, level, history, message: text }, (shown) =>
-        setMsgs((m) => {
-          const next: Msg = { role: "assistant", text: shown };
-          const out = started ? [...m.slice(0, -1), next] : [...m, next];
-          started = true;
-          return out;
-        }),
+        setMsgs([...nextMsgs, { role: "assistant", text: shown }]),
       );
       reply = result.text;
       if (!reply.trim()) throw new Error("Empty response from the mentor.");
-      setMsgs((m) =>
-        started
-          ? [...m.slice(0, -1), { role: "assistant", text: reply }]
-          : [...m, { role: "assistant", text: reply }],
-      );
+      setMsgs([...nextMsgs, { role: "assistant", text: reply }]);
       if (result.notice) toast.message(result.notice);
       if (user) {
         supabase
@@ -398,7 +428,7 @@ function MentorChat({
       console.error(err);
       const message = err instanceof Error ? err.message : "The mentor failed to answer.";
       toast.error(message);
-      setMsgs((m) => [...m, { role: "assistant", text: `⚠️ ${message}` }]);
+      setMsgs([...nextMsgs, { role: "assistant", text: `⚠️ ${message}` }]);
       writeLocalMentorHistory(owner, subject, nextMsgs);
     } finally {
       setBusy(false);
@@ -449,12 +479,26 @@ function MentorChat({
           {!user && <span className="text-xs text-muted-foreground">Saved offline on device</span>}
           <button
             type="button"
-            onClick={clearHistory}
+            onClick={() => setConfirmClear(true)}
             className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
             title="Clear saved chats for this subject"
           >
             <Trash2 className="h-3 w-3" /> Clear history
           </button>
+          <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Clear saved chats?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  All saved chats for {subject} will be deleted. This cannot be undone.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={() => void clearHistory()}>Clear</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
       <div ref={scroller} className="h-96 space-y-4 overflow-y-auto p-6">
