@@ -18,6 +18,7 @@ import { Route as ContactRouteImport } from './routes/contact'
 import { Route as ContestsRouteImport } from './routes/contests'
 import { Route as FaqRouteImport } from './routes/faq'
 import { Route as JournalRouteImport } from './routes/journal'
+import { Route as LabRouteImport } from './routes/lab'
 import { Route as MentorRouteImport } from './routes/mentor'
 import { Route as MindGardenRouteImport } from './routes/mind-garden'
 import { Route as MinigameRouteImport } from './routes/minigame'
@@ -28,6 +29,8 @@ import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
+import { Route as LabIndexRouteImport } from './routes/lab.index'
+import { Route as LabDiscussionRouteImport } from './routes/lab.discussion'
 import { Route as StudentDashboardRouteImport } from './routes/student.dashboard'
 import { Route as TeacherDashboardRouteImport } from './routes/teacher.dashboard'
 import { Route as StudentClassClassCodeRouteImport } from './routes/student.class.$classCode'
@@ -77,6 +80,11 @@ const FaqRoute = FaqRouteImport.update({
 const JournalRoute = JournalRouteImport.update({
   id: '/journal',
   path: '/journal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LabRoute = LabRouteImport.update({
+  id: '/lab',
+  path: '/lab',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MentorRoute = MentorRouteImport.update({
@@ -129,6 +137,16 @@ const AdminDashboardRoute = AdminDashboardRouteImport.update({
   path: '/admin/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LabIndexRoute = LabIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => LabRoute,
+} as any)
+const LabDiscussionRoute = LabDiscussionRouteImport.update({
+  id: '/discussion',
+  path: '/discussion',
+  getParentRoute: () => LabRoute,
+} as any)
 const StudentDashboardRoute = StudentDashboardRouteImport.update({
   id: '/student/dashboard',
   path: '/student/dashboard',
@@ -166,6 +184,7 @@ export interface FileRoutesByFullPath {
   '/contests': typeof ContestsRoute
   '/faq': typeof FaqRoute
   '/journal': typeof JournalRoute
+  '/lab': typeof LabRouteWithChildren
   '/mentor': typeof MentorRoute
   '/mind-garden': typeof MindGardenRoute
   '/minigame': typeof MinigameRoute
@@ -176,8 +195,10 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
+  '/lab/discussion': typeof LabDiscussionRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/teacher/dashboard': typeof TeacherDashboardRoute
+  '/lab/': typeof LabIndexRoute
   '/student/class/$classCode': typeof StudentClassClassCodeRoute
   '/teacher/assignment/$assignmentId': typeof TeacherAssignmentAssignmentIdRoute
   '/teacher/class/$classCode': typeof TeacherClassClassCodeRoute
@@ -202,8 +223,10 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
+  '/lab/discussion': typeof LabDiscussionRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/teacher/dashboard': typeof TeacherDashboardRoute
+  '/lab': typeof LabIndexRoute
   '/student/class/$classCode': typeof StudentClassClassCodeRoute
   '/teacher/assignment/$assignmentId': typeof TeacherAssignmentAssignmentIdRoute
   '/teacher/class/$classCode': typeof TeacherClassClassCodeRoute
@@ -219,6 +242,7 @@ export interface FileRoutesById {
   '/contests': typeof ContestsRoute
   '/faq': typeof FaqRoute
   '/journal': typeof JournalRoute
+  '/lab': typeof LabRouteWithChildren
   '/mentor': typeof MentorRoute
   '/mind-garden': typeof MindGardenRoute
   '/minigame': typeof MinigameRoute
@@ -229,8 +253,10 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
   '/admin/dashboard': typeof AdminDashboardRoute
+  '/lab/discussion': typeof LabDiscussionRoute
   '/student/dashboard': typeof StudentDashboardRoute
   '/teacher/dashboard': typeof TeacherDashboardRoute
+  '/lab/': typeof LabIndexRoute
   '/student/class/$classCode': typeof StudentClassClassCodeRoute
   '/teacher/assignment/$assignmentId': typeof TeacherAssignmentAssignmentIdRoute
   '/teacher/class/$classCode': typeof TeacherClassClassCodeRoute
@@ -247,6 +273,7 @@ export interface FileRouteTypes {
     | '/contests'
     | '/faq'
     | '/journal'
+    | '/lab'
     | '/mentor'
     | '/mind-garden'
     | '/minigame'
@@ -257,8 +284,10 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/admin/dashboard'
+    | '/lab/discussion'
     | '/student/dashboard'
     | '/teacher/dashboard'
+    | '/lab/'
     | '/student/class/$classCode'
     | '/teacher/assignment/$assignmentId'
     | '/teacher/class/$classCode'
@@ -283,8 +312,10 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/admin/dashboard'
+    | '/lab/discussion'
     | '/student/dashboard'
     | '/teacher/dashboard'
+    | '/lab'
     | '/student/class/$classCode'
     | '/teacher/assignment/$assignmentId'
     | '/teacher/class/$classCode'
@@ -299,6 +330,7 @@ export interface FileRouteTypes {
     | '/contests'
     | '/faq'
     | '/journal'
+    | '/lab'
     | '/mentor'
     | '/mind-garden'
     | '/minigame'
@@ -309,8 +341,10 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/terms'
     | '/admin/dashboard'
+    | '/lab/discussion'
     | '/student/dashboard'
     | '/teacher/dashboard'
+    | '/lab/'
     | '/student/class/$classCode'
     | '/teacher/assignment/$assignmentId'
     | '/teacher/class/$classCode'
@@ -326,6 +360,7 @@ export interface RootRouteChildren {
   ContestsRoute: typeof ContestsRoute
   FaqRoute: typeof FaqRoute
   JournalRoute: typeof JournalRoute
+  LabRoute: typeof LabRouteWithChildren
   MentorRoute: typeof MentorRoute
   MindGardenRoute: typeof MindGardenRoute
   MinigameRoute: typeof MinigameRoute
@@ -408,6 +443,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof JournalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lab': {
+      id: '/lab'
+      path: '/lab'
+      fullPath: '/lab'
+      preLoaderRoute: typeof LabRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/mentor': {
       id: '/mentor'
       path: '/mentor'
@@ -478,6 +520,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminDashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lab/': {
+      id: '/lab/'
+      path: '/'
+      fullPath: '/lab/'
+      preLoaderRoute: typeof LabIndexRouteImport
+      parentRoute: typeof LabRoute
+    }
+    '/lab/discussion': {
+      id: '/lab/discussion'
+      path: '/discussion'
+      fullPath: '/lab/discussion'
+      preLoaderRoute: typeof LabDiscussionRouteImport
+      parentRoute: typeof LabRoute
+    }
     '/student/dashboard': {
       id: '/student/dashboard'
       path: '/student/dashboard'
@@ -516,6 +572,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface LabRouteChildren {
+  LabDiscussionRoute: typeof LabDiscussionRoute
+  LabIndexRoute: typeof LabIndexRoute
+}
+
+const LabRouteChildren: LabRouteChildren = {
+  LabDiscussionRoute: LabDiscussionRoute,
+  LabIndexRoute: LabIndexRoute,
+}
+
+const LabRouteWithChildren = LabRoute._addFileChildren(LabRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
@@ -526,6 +594,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContestsRoute: ContestsRoute,
   FaqRoute: FaqRoute,
   JournalRoute: JournalRoute,
+  LabRoute: LabRouteWithChildren,
   MentorRoute: MentorRoute,
   MindGardenRoute: MindGardenRoute,
   MinigameRoute: MinigameRoute,

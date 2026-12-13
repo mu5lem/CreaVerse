@@ -30,6 +30,11 @@
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
+      "name": "CreaLab",
+      "url": "/lab",
+      "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
       "name": "Academy",
       "url": "/academy",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]

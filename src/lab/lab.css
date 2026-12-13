@@ -1,0 +1,47 @@
+/* CreaLab-only styles (the rest of the look comes from the app theme). */
+.crealab-root {
+  --ember-text: oklch(54% 0.16 48);
+}
+.dark .crealab-root {
+  --ember-text: oklch(78% 0.155 55);
+}
+
+@layer base {
+  input[type="range"].sci-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+  }
+
+  input[type="range"].sci-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--ember);
+    border: 2px solid var(--card);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
+    cursor: pointer;
+    transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  input[type="range"].sci-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.12);
+  }
+
+  input[type="range"].sci-slider:focus-visible::-webkit-slider-thumb {
+    outline: 2px solid var(--ember);
+    outline-offset: 2px;
+  }
+}
+
+.lab-bench-grid {
+  background-image:
+    linear-gradient(to right, oklch(50% 0.02 250 / 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, oklch(50% 0.02 250 / 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}

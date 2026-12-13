@@ -7,6 +7,8 @@ const BASE_URL = brand.siteUrl;
 
 const entries = [
   { path: "/", changefreq: "weekly", priority: "1.0" },
+  { path: "/lab", changefreq: "weekly", priority: "0.8" },
+  { path: "/lab/discussion", changefreq: "daily", priority: "0.6" },
   { path: "/about", changefreq: "monthly", priority: "0.8" },
   { path: "/faq", changefreq: "monthly", priority: "0.6" },
   { path: "/contact", changefreq: "monthly", priority: "0.6" },

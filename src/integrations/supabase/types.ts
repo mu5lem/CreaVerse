@@ -270,6 +270,189 @@ export type Database = {
         };
         Relationships: [];
       };
+      discussion_posts: {
+        Row: {
+          attached_summary: string | null;
+          attached_topic_id: string | null;
+          attachments: Json | null;
+          author_id: string;
+          author_name: string;
+          author_role: string;
+          body: string;
+          created_at: string;
+          id: string;
+          is_verified: boolean;
+          report_count: number;
+          stance: string;
+          thread_id: string;
+          upvotes: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          attached_summary?: string | null;
+          attached_topic_id?: string | null;
+          attachments?: Json | null;
+          author_id: string;
+          author_name: string;
+          author_role?: string;
+          body: string;
+          created_at?: string;
+          id?: string;
+          is_verified?: boolean;
+          report_count?: number;
+          stance?: string;
+          thread_id: string;
+          upvotes?: number;
+        };
+        Update: {
+          attached_summary?: string | null;
+          attached_topic_id?: string | null;
+          attachments?: Json | null;
+          author_id?: string;
+          author_name?: string;
+          author_role?: string;
+          body?: string;
+          created_at?: string;
+          id?: string;
+          is_verified?: boolean;
+          report_count?: number;
+          stance?: string;
+          thread_id?: string;
+          upvotes?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "discussion_posts_thread_id_fkey";
+            columns: ["thread_id"];
+            isOneToOne: false;
+            referencedRelation: "discussion_threads";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      discussion_reports: {
+        Row: {
+          created_at: string;
+          id: string;
+          reason: string;
+          reporter_id: string;
+          target_id: string;
+          target_type: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          reason?: string;
+          reporter_id: string;
+          target_id: string;
+          target_type: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          reason?: string;
+          reporter_id?: string;
+          target_id?: string;
+          target_type?: string;
+        };
+        Relationships: [];
+      };
+      discussion_threads: {
+        Row: {
+          attached_metrics: Json | null;
+          attached_summary: string | null;
+          attached_topic_id: string | null;
+          attachments: Json | null;
+          author_id: string;
+          author_name: string;
+          author_role: string;
+          body: string;
+          con_count: number;
+          created_at: string;
+          discipline: string;
+          has_verified: boolean;
+          id: string;
+          kind: string;
+          level: string;
+          pro_count: number;
+          reply_count: number;
+          report_count: number;
+          title: string;
+          upvotes: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          attached_metrics?: Json | null;
+          attached_summary?: string | null;
+          attached_topic_id?: string | null;
+          attachments?: Json | null;
+          author_id: string;
+          author_name: string;
+          author_role?: string;
+          body: string;
+          con_count?: number;
+          created_at?: string;
+          discipline?: string;
+          has_verified?: boolean;
+          id?: string;
+          kind: string;
+          level?: string;
+          pro_count?: number;
+          reply_count?: number;
+          report_count?: number;
+          title: string;
+          upvotes?: number;
+        };
+        Update: {
+          attached_metrics?: Json | null;
+          attached_summary?: string | null;
+          attached_topic_id?: string | null;
+          attachments?: Json | null;
+          author_id?: string;
+          author_name?: string;
+          author_role?: string;
+          body?: string;
+          con_count?: number;
+          created_at?: string;
+          discipline?: string;
+          has_verified?: boolean;
+          id?: string;
+          kind?: string;
+          level?: string;
+          pro_count?: number;
+          reply_count?: number;
+          report_count?: number;
+          title?: string;
+          upvotes?: number;
+        };
+        Relationships: [];
+      };
+      discussion_votes: {
+        Row: {
+          created_at: string;
+          id: string;
+          target_id: string;
+          target_type: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          id?: string;
+          target_id: string;
+          target_type: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          target_id?: string;
+          target_type?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       enrollment_requests: {
         Row: {
           class_code: string;
@@ -760,6 +943,11 @@ export type Database = {
         Args: { _day_limit: number; _minute_limit: number; _subject: string };
         Returns: Json;
       };
+      discussion_attachments_ok: {
+        Args: { _att: Json; _uid: string };
+        Returns: boolean;
+      };
+      discussion_recount: { Args: { _thread: string }; Returns: undefined };
       is_admin: { Args: { _uid: string }; Returns: boolean };
       is_class_teacher: {
         Args: { _class_code: string; _uid: string };
@@ -780,6 +968,10 @@ export type Database = {
       user_deactivate_account: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
+      };
+      verify_discussion_reply: {
+        Args: { _reply_id: string; _verified: boolean };
+        Returns: undefined;
       };
     };
     Enums: {

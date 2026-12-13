@@ -17,6 +17,7 @@ import {
   Gamepad2,
   MessagesSquare,
   LineChart,
+  FlaskConical,
 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "CreaVerse is a Pakistan-first learning platform with three parts: CreaSchool (CreaMentor, CreaClass), CreaReach (Academy, opportunities, contests, community) and CreaMind (journal and memory game).",
+          "CreaVerse is a Pakistan-first learning platform with four parts: CreaSchool (CreaMentor, CreaClass), CreaLab (virtual lab and discussion hub), CreaReach (Academy, opportunities, contests, community) and CreaMind (journal and memory game).",
       },
 
       { property: "og:title", content: "CreaVerse — Education for Everyone" },
@@ -150,7 +151,7 @@ function Landing() {
               What's inside
             </div>
             <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-              Three places, one platform
+              Four places, one platform
             </h2>
           </div>
 
@@ -197,7 +198,36 @@ function Landing() {
             </div>
           </section>
 
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div className="mt-4 grid gap-4 md:grid-cols-3">
+            <section className="hover-lift animate-fade-up rounded-3xl border border-border bg-card p-6 shadow-sm">
+              <div className="flex items-center gap-3">
+                <FlaskConical className="h-6 w-6 text-[var(--color-ember)]" />
+                <h3 className="font-display text-xl text-foreground">CreaLab</h3>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                See how science and computing really work.
+              </p>
+              <Link
+                to="/lab"
+                className="mt-4 inline-flex text-sm font-medium text-[var(--color-ember)] underline-offset-4 hover:underline"
+              >
+                Open CreaLab
+              </Link>
+              <ul className="mt-4 space-y-2 text-sm text-foreground">
+                <li className="flex items-center gap-2">
+                  <FlaskConical className="h-4 w-4 shrink-0 text-muted-foreground" /> Virtual Lab:
+                  about 1,000 interactive simulations
+                </li>
+                <li className="flex items-center gap-2">
+                  <MessagesSquare className="h-4 w-4 shrink-0 text-muted-foreground" /> Discussion
+                  Hub for questions and debates
+                </li>
+                <li className="flex items-center gap-2">
+                  <Bot className="h-4 w-4 shrink-0 text-muted-foreground" /> Ask CreaMentor about
+                  any experiment
+                </li>
+              </ul>
+            </section>
             <section className="hover-lift animate-fade-up rounded-3xl border border-border bg-card p-6 shadow-sm">
               <div className="flex items-center gap-3">
                 <Compass className="h-6 w-6 text-[var(--color-ember)]" />

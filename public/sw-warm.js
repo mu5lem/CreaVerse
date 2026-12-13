@@ -5,6 +5,7 @@ const WARM_ROUTES = [
   "/",
   "/mentor",
   "/academy",
+  "/lab",
   "/mind-garden?tab=journal",
   "/outreach?tab=opportunities&q=",
   "/about",

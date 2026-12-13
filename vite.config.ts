@@ -33,6 +33,18 @@ export default defineConfig(({ command, mode }) => {
     },
     // The on-device AI runs in an ES-module Web Worker.
     worker: { format: "es" },
+    build: {
+      rollupOptions: {
+        output: {
+          // CreaLab simulations (about 1,000 lazy chunks) go in assets/lab/ so the service
+          // worker leaves them out of the install-time precache (see scripts/pwa-workbox.mjs).
+          chunkFileNames: (chunk: { moduleIds: string[] }) =>
+            chunk.moduleIds.some((id) => id.includes("/src/lab/simulations/"))
+              ? "assets/lab/[name]-[hash].js"
+              : "assets/[name]-[hash].js",
+        },
+      },
+    },
     // Dev server: listen on all interfaces, port 8080 (what preview tools and phones on your
     // network expect). Hosting sandboxes that set LOVABLE_SANDBOX / DEV_SERVER__PROJECT_PATH
     // also need a fixed port and any host name.

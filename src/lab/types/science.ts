@@ -1,0 +1,385 @@
+export type Discipline =
+  | "Physics"
+  | "Chemistry"
+  | "Biology"
+  | "Astronomy"
+  | "Mathematics"
+  | "Computer Science";
+
+export type DisciplineFilter = "All" | Discipline;
+
+export type EducationLevel =
+  | "Middle School"
+  | "Matric / High School"
+  | "FSc / ICS · A-Level / AP"
+  | "University / Open";
+
+export type LevelFilter = "All" | EducationLevel;
+
+export type BaseTopicId =
+  // Middle School (100)
+  | "states-of-matter"
+  | "lever-mechanics"
+  | "seasons-phases"
+  | "water-cycle"
+  | "lunar-phases"
+  | "buoyancy-density"
+  | "sound-waves"
+  | "simple-circuits"
+  | "heat-transfer"
+  | "plate-tectonics"
+  | "photosynthesis-basics"
+  | "food-web-energy"
+  | "cell-osmosis"
+  | "atomic-basics"
+  | "rock-cycle"
+  | "magnetic-fields"
+  | "pulley-systems"
+  | "friction-ramps"
+  | "acid-base-litmus"
+  | "mixtures-solutions"
+  | "chemical-vs-physical"
+  | "human-lungs"
+  | "heart-circulation"
+  | "solar-system-scale"
+  | "greenhouse-effect"
+  | "static-electricity"
+  | "light-reflection-mirrors"
+  | "pendulum-time-period"
+  | "filtration-distillation"
+  | "rusting-combustion"
+  | "digestive-system-enzymes"
+  | "germination-tropism"
+  | "soil-erosion-layers"
+  | "tides-gravity"
+  | "eclipses-umbra"
+  | "fractions-ratios-bars"
+  | "pythagorean-theorem-tiles"
+  | "circle-pi-circumference"
+  | "linear-slope-intercept"
+  | "perimeter-area-polygons"
+  | "probability-dice-spinner"
+  | "mean-median-mode-spread"
+  | "angles-parallel-transversal"
+  | "coordinate-transformations"
+  | "nets-surface-volume"
+  | "pressure-force-area"
+  | "speed-distance-time-graphs"
+  | "electromagnet-coil-lab"
+  | "color-prism-dispersion"
+  | "periodic-table-families"
+  | "diffusion-brownian-motion"
+  | "combustion-fire-triangle"
+  | "plant-vs-animal-cell"
+  | "microscope-magnification-lab"
+  | "human-skeleton-joints"
+  | "carbon-nitrogen-cycles"
+  | "earth-layers-seismic"
+  | "integers-number-line-ops"
+  | "prime-factor-lcm-gcf"
+  | "proportions-scale-drawings"
+  | "thermal-expansion-bimetallic"
+  | "shadow-formation-pinhole"
+  | "energy-transformations-pendulum"
+  | "convection-sea-land-breeze"
+  | "electric-bell-relay"
+  | "element-compound-mixture-lab"
+  | "chromatography-ink-separation"
+  | "evaporation-crystallization"
+  | "metals-vs-nonmetals-lab"
+  | "air-composition-oxygen-candle"
+  | "reversible-irreversible-changes"
+  | "water-hardness-soap-lather"
+  | "neutralization-antacid-stomach"
+  | "alloy-structure-strength"
+  | "fossil-fuels-fractional-intro"
+  | "flower-pollination-fertilization"
+  | "vertebrae-invertebrate-key"
+  | "human-teeth-plaque-decay"
+  | "microbes-yeast-fermentation"
+  | "human-eye-pupil-reflex"
+  | "leaf-stomata-transpiration"
+  | "ecosystem-adaptations-biomes"
+  | "food-chain-bioaccumulation"
+  | "decimals-place-value-grid"
+  | "percentage-discount-tax-bars"
+  | "order-of-operations-pemdas"
+  | "symmetry-rotational-tessellation"
+  | "pie-charts-bar-histograms"
+  | "triangle-angles-inequality"
+  | "unit-rates-speed-pricing"
+  | "constellations-circumpolar-sky"
+  | "comets-asteroids-meteors"
+  | "mars-rovers-gravity-weight"
+  | "sundial-solar-noon-shadow"
+  | "earth-atmosphere-aurora"
+  | "moon-craters-impact-energy"
+  | "space-telescopes-wavelengths"
+  | "day-night-timezones-longitude"
+  | "inner-rocky-vs-gas-giants"
+  | "artificial-satellites-leo-geo"
+  // Matric / High School (100: 20 per subject)
+  | "projectile-motion"
+  | "wave-interference"
+  | "faraday-induction"
+  | "plant-vascular"
+  | "gas-kinetics"
+  | "dna-replication"
+  | "snells-law"
+  | "thin-lens-optics"
+  | "ohms-law-power"
+  | "doppler-effect"
+  | "momentum-collisions"
+  | "reaction-rates"
+  | "chemical-equilibrium"
+  | "mitosis-meiosis"
+  | "hardy-weinberg"
+  | "uniform-circular-motion"
+  | "electrostatics-coulomb"
+  | "half-life-decay"
+  | "stoichiometry-limiting"
+  | "molecular-polarity"
+  | "periodic-trends"
+  | "transcription-translation"
+  | "natural-selection"
+  | "predator-prey-cycles"
+  | "exoplanet-transits"
+  | "vernier-micrometer"
+  | "hookes-law-springs"
+  | "archimedes-upthrust"
+  | "boyles-charles-laws"
+  | "isotopes-mass-number"
+  | "ionic-covalent-bonding"
+  | "photosynthesis-limiting"
+  | "human-eye-defects"
+  | "mendelian-punnett"
+  | "keplers-orbital-periods"
+  | "quadratic-parabola-roots"
+  | "unit-circle-trig"
+  | "systems-linear-elimination"
+  | "exponential-growth-compound"
+  | "logarithm-inverse-curves"
+  | "circle-theorems-chords"
+  | "arithmetic-geometric-series"
+  | "normal-distribution-zscore"
+  | "permutations-combinations"
+  | "sine-cosine-laws"
+  | "work-energy-rollercoaster"
+  | "torque-rotational-equilibrium"
+  | "transformers-ac-transmission"
+  | "specific-heat-calorimetry"
+  | "electrolysis-brine-copper"
+  | "alkanes-alkenes-isomers"
+  | "mole-molarity-dilutions"
+  | "reflex-arc-synapse"
+  | "kidney-nephron-filtration"
+  | "immune-antibody-response"
+  | "moon-orbits-libration-roche"
+  | "inequalities-linear-programming"
+  | "polynomial-zeros-endbehavior"
+  | "set-theory-venn-operations"
+  | "geometric-constructions-loci"
+  | "center-of-mass-toppling"
+  | "total-internal-reflection-fiber"
+  | "electronic-configuration-shells"
+  | "titration-volumetric-flask"
+  | "enthalpy-endo-exothermic"
+  | "reactivity-series-displacement"
+  | "esters-carboxylic-alcohols"
+  | "fractional-distillation-petro"
+  | "salts-precipitation-solubility"
+  | "haber-process-yield-control"
+  | "human-brain-lobes-homeostasis"
+  | "hormones-insulin-glucagon"
+  | "nitrogen-fixation-symbiosis"
+  | "heart-valves-ecg-pulse-hs"
+  | "respiration-aerobic-anaerobic"
+  | "ecology-quadrat-sampling"
+  | "cloning-selective-breeding"
+  | "trigonometric-graphs-phase"
+  | "coordinate-midpoints-circles"
+  | "rational-functions-asymptotes"
+  | "cumulative-frequency-boxplots"
+  | "matrices-2x2-cramer-matric"
+  | "similar-triangles-truss-heights"
+  | "retrograde-motion-epicycles"
+  | "solar-flares-sunspot-cycle"
+  | "parallax-distance-parsec"
+  | "binary-star-light-curves"
+  | "planetary-rings-roche-limit"
+  | "escape-speed-atmosphere"
+  | "asteroids-kirkwood-gaps"
+  | "stellar-magnitudes-flux"
+  | "spectral-classes-obafgkm"
+  | "tidal-heating-io-europa"
+  | "lagrange-points-jwst"
+  | "hohmann-transfer-mars"
+  | "albedo-planetary-equilibrium"
+  | "meteor-shower-radiant"
+  | "solar-fusion-pp-chain"
+  | "radio-vs-optical-dish"
+  | "supernova-remnants-elements"
+  // FSc / ICS · A-Level / AP (100: 20 per subject)
+  | "titration-curve"
+  | "harmonic-oscillator"
+  | "bohr-effect"
+  | "enzyme-kinetics"
+  | "orbital-mechanics"
+  | "atomic-orbitals"
+  | "blackbody-spectra"
+  | "rc-circuit"
+  | "photoelectric-effect"
+  | "electrochemical-cell"
+  | "action-potential"
+  | "thermodynamic-cycles"
+  | "stellar-hr-diagram"
+  | "entropy-boltzmann"
+  | "relativity-dilation"
+  | "standing-waves-pipes"
+  | "magnetic-lorentz"
+  | "double-slit-quantum"
+  | "gauss-capacitor-dielectric"
+  | "buffer-henderson"
+  | "gibbs-spontaneity"
+  | "hybridization-vsepr"
+  | "calvin-light-reactions"
+  | "lac-operon"
+  | "hubble-expansion"
+  | "wheatstone-meter-bridge"
+  | "youngs-modulus-wire"
+  | "logic-gates-ics"
+  | "bernoulli-venturi"
+  | "photoionization-spectra"
+  | "born-haber-lattice"
+  | "colligative-boiling-freezing"
+  | "water-potential-osmometry"
+  | "gel-electrophoresis-pcr"
+  | "escape-velocity-blackhole"
+  | "derivative-tangent-secant"
+  | "riemann-definite-integral"
+  | "vectors-dot-cross-2d3d"
+  | "matrices-linear-transforms"
+  | "complex-argand-de-moivre"
+  | "conic-sections-eccentricity"
+  | "taylor-maclaurin-series"
+  | "differential-equations-slope"
+  | "binomial-poisson-distributions"
+  | "fourier-harmonic-synthesis"
+  | "ac-rlc-impedance-resonance"
+  | "diffraction-grating-spectroscopy"
+  | "nuclear-fission-fusion-binding"
+  | "projectile-air-drag-terminal"
+  | "sn1-sn2-reaction-mechanisms"
+  | "spectroscopy-ir-nmr-mass"
+  | "crystal-unit-cells-bragg"
+  | "cellular-respiration-etc"
+  | "cardiac-ecg-pressure-loop"
+  | "crispr-recombinant-cloning"
+  | "cosmic-microwave-dark-matter"
+  | "sorting-algorithms-ics"
+  | "binary-alu-floating-point"
+  | "eigenvalues-eigenvectors-2d"
+  | "probability-bayes-theorem"
+  | "gauss-electric-flux-spheres"
+  | "gravitation-potential-wells"
+  | "polarization-malus-law"
+  | "compton-scattering-xrays"
+  | "arrhenius-activation-energy"
+  | "ksp-solubility-common-ion"
+  | "transition-metals-crystal-field"
+  | "benzene-electrophilic-aromatic"
+  | "stereochemistry-enantiomers-optical"
+  | "hess-cycle-calorimetry-fsc"
+  | "raoult-vapor-pressure-azeotrope"
+  | "hardy-weinberg-selection-ap"
+  | "synaptic-transmission-neuro"
+  | "muscle-sarcomere-sliding"
+  | "dna-operon-epigenetics"
+  | "chi-square-genetics-ap"
+  | "phylogenetic-cladogram-ap"
+  | "menstrual-hormone-feedback"
+  | "photosynthesis-c3-c4-cam"
+  | "kidney-loop-of-henle-adh"
+  | "signal-transduction-gpcr"
+  | "partial-derivatives-gradients"
+  | "integration-by-parts-volumes"
+  | "parametric-polar-roses"
+  | "hypothesis-testing-pvalues"
+  | "markov-chains-steady-state"
+  | "binary-search-trees-ics"
+  | "gravitational-lensing-einstein"
+  | "doppler-spectroscopy-exoplanets"
+  | "chandrasekhar-white-dwarf"
+  | "pulsar-lighthouse-spindown"
+  | "cmb-blackbody-anisotropy"
+  | "accretion-disk-eddington"
+  | "jeans-instability-star-birth"
+  | "supernova-type1a-dark-energy"
+  | "roche-lobe-mass-transfer"
+  | "synchrotron-jet-relativistic"
+  | "galactic-parallax-cepheids"
+  | "kerr-black-hole-ergosphere"
+  | "cosmic-nucleosynthesis-bbn";
+
+export type TopicId = BaseTopicId | (string & {});
+
+export interface MetricSnapshot {
+  label: string;
+  value: string;
+  unit?: string;
+}
+
+export interface ScienceTopicMeta {
+  id: TopicId;
+  title: string;
+  discipline: Discipline;
+  level: EducationLevel;
+  subfield: string;
+  equation: string;
+  summary: string;
+  keyTakeaway: string;
+}
+
+export interface StudyObservation {
+  id: string;
+  topicId: TopicId;
+  topicTitle: string;
+  discipline: Discipline;
+  createdAt: string;
+  summary: string;
+  metrics: MetricSnapshot[];
+}
+
+export interface LabTrialRow {
+  id: string;
+  trialNumber: number;
+  recordedAt: string;
+  summary: string;
+  metrics: MetricSnapshot[];
+}
+
+export interface CreaLabAiControlSnapshot {
+  label: string;
+  value: string;
+  unit?: string;
+}
+
+export interface CreaLabAiContextPayload {
+  source: "crealab";
+  timestamp: string;
+  topicId: TopicId;
+  title: string;
+  discipline: Discipline;
+  subfield: string;
+  levelHint: EducationLevel;
+  equation: string;
+  summary: string;
+  keyTakeaway: string;
+  activeControls?: CreaLabAiControlSnapshot[];
+  liveMetrics: MetricSnapshot[];
+  dynamicInsightTitle: string;
+  dynamicInsightBody: string;
+  observationSummary: string;
+  recordedTrials: LabTrialRow[];
+  offlinePromptDigest: string;
+}

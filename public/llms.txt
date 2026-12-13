@@ -1,6 +1,6 @@
 # CreaVerse
 
-> A Pakistan-first learning platform for students, teachers, and creators, organised into three groups: CreaSchool (CreaMentor, CreaClass), CreaReach (Academy, opportunities, contests, community) and CreaMind (journal and memory game).
+> A Pakistan-first learning platform for students, teachers, and creators, organised into four groups: CreaSchool (CreaMentor, CreaClass), CreaLab (virtual lab with about 1,000 simulations, discussion hub), CreaReach (Academy, opportunities, contests, community) and CreaMind (journal and memory game).
 
 CreaVerse helps learners from Matric and FSc through university and competitive exams, with a focus on underprivileged regions of Pakistan. It is free and open source (MIT).
 
@@ -11,4 +11,4 @@ CreaVerse helps learners from Matric and FSc through university and competitive 
 - [FAQ](/faq): Common questions about classes, teachers, privacy and the CreaMentor.
 - [Contact](/contact): How to reach the team.
 
-CreaMentor, CreaReach and CreaMind are available without signing in. Guest Academy progress and journal entries are stored on the current device. CreaClass access requires an account; accounts use a username and password, with no email needed.
+CreaMentor, CreaLab simulations, CreaReach and CreaMind are available without signing in; posting, replying and voting in the CreaLab Discussion Hub needs an account. Guest Academy progress and journal entries are stored on the current device. CreaClass access requires an account; accounts use a username and password, with no email needed.

@@ -1,5 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { Bot, BookOpen, GraduationCap, Compass, Flower2, ArrowUpRight } from "lucide-react";
+import {
+  Bot,
+  BookOpen,
+  GraduationCap,
+  Compass,
+  Flower2,
+  FlaskConical,
+  ArrowUpRight,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function GroupNav({ role }: { role: string }) {
@@ -10,7 +18,7 @@ export function GroupNav({ role }: { role: string }) {
         ? "/admin/dashboard"
         : "/student/dashboard";
   return (
-    <nav aria-label="Learning groups" className="mb-10 grid gap-4 lg:grid-cols-4">
+    <nav aria-label="Learning groups" className="mb-10 grid gap-4 lg:grid-cols-5">
       <section className="min-w-0 rounded-lg border border-border bg-card p-5 lg:col-span-2 sm:p-6">
         <GraduationCap className="mb-4 h-7 w-7 text-ember" />
         <h2 className="break-words font-display text-2xl text-foreground">CreaSchool</h2>
@@ -29,6 +37,17 @@ export function GroupNav({ role }: { role: string }) {
           </Button>
         </div>
       </section>
+      <Link
+        to="/lab"
+        className="group min-w-0 rounded-lg border border-border bg-card p-5 transition-colors hover:bg-secondary sm:p-6"
+      >
+        <FlaskConical className="mb-4 h-7 w-7 text-ember" />
+        <h2 className="flex items-center justify-between gap-2 font-display text-xl text-foreground">
+          CreaLab
+          <ArrowUpRight className="h-4 w-4 shrink-0" />
+        </h2>
+        <p className="mt-3 text-sm text-muted-foreground">Virtual Lab · Discussion Hub</p>
+      </Link>
       <Link
         to="/outreach"
         search={{ tab: "opportunities", q: "" }}

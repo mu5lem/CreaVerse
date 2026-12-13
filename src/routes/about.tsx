@@ -129,8 +129,9 @@ function AboutPage() {
             that ignores your language and your history is not education — it is exile.
           </p>
           <p>
-            To keep it simple, {brand.name} is organised into three groups:
+            To keep it simple, {brand.name} is organised into four groups:
             <strong> CreaSchool</strong> (the CreaMentor and your CreaClass),{" "}
+            <strong>CreaLab</strong> (about 1,000 interactive simulations and a Discussion Hub),{" "}
             <strong>CreaReach</strong> (the Academy of free pathways, plus opportunities, contests
             and learning communities) and <strong>CreaMind</strong>
             (a private journal and a memory game for a calmer, steadier mind).

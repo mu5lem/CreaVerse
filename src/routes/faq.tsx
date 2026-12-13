@@ -56,8 +56,8 @@ const faqs = [
     a: "Teachers grade each student's submission per assignment — you'll see the grade and any written feedback on the assignment card in your class view.",
   },
   {
-    q: "What are CreaSchool, CreaReach and CreaMind?",
-    a: "CreaVerse has three groups. CreaSchool is the core: the CreaMentor and your CreaClass. CreaReach has two sections: the Academy of free learning pathways, and Outreach, which brings opportunities, contests and communities together in one directory. CreaMind holds your private journal and a memory game.",
+    q: "What are CreaSchool, CreaLab, CreaReach and CreaMind?",
+    a: "CreaVerse has four groups. CreaSchool is the core: the CreaMentor and your CreaClass. CreaLab is a virtual lab with about 1,000 interactive simulations and a Discussion Hub for questions and debates; anyone can run simulations and read discussions, and an account is needed to post. CreaReach has two sections: the Academy of free learning pathways, and Outreach, which brings opportunities, contests and communities together in one directory. CreaMind holds your private journal and a memory game.",
   },
   {
     q: "What is the CreaMentor?",

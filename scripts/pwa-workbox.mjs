@@ -10,7 +10,7 @@ export const workboxOptions = {
   // App shell: JS, CSS, fonts, icons. The 21 MB ONNX wasm is cached on first use instead
   // of being forced on every visitor (see runtimeCaching below).
   globPatterns: ["**/*.{js,mjs,css,woff2,svg,png,ico,webmanifest}"],
-  globIgnores: ["**/*.wasm"],
+  globIgnores: ["**/*.wasm", "**/assets/lab/**"],
   maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
   cleanupOutdatedCaches: true,
   // No static index.html exists (pages are server-rendered), so no navigation fallback.
@@ -48,6 +48,17 @@ export const workboxOptions = {
         cacheName: "ort-runtime",
         cacheableResponse: { statuses: [200] },
         expiration: { maxEntries: 4 },
+      },
+    },
+    // CreaLab simulations: fetched when first opened, then kept for offline use. File names
+    // are content-hashed, so a cached copy never goes stale.
+    {
+      urlPattern: ({ url }) => url.pathname.includes("/assets/lab/"),
+      handler: "CacheFirst",
+      options: {
+        cacheName: "crealab-sims",
+        cacheableResponse: { statuses: [200] },
+        expiration: { maxEntries: 400 },
       },
     },
     {

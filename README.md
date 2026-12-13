@@ -1,7 +1,7 @@
 # CreaVerse — Education for Everyone
 
 > **Learn, Visualize, and Build Things.**
-> A Pakistan-first, open-source learning universe for students, teachers, and creators — organised into three groups: **CreaSchool**, **CreaReach** and **CreaMind**.
+> A Pakistan-first, open-source learning universe for students, teachers, and creators — organised into four groups: **CreaSchool**, **CreaLab**, **CreaReach** and **CreaMind**.
 
 ---
 
@@ -18,6 +18,7 @@ CreaVerse is my answer to that gap.
 It is a **full-stack, open, free-to-use learning platform** designed for the students who don't have access to expensive tutors, elite schools, or foreign apps that never spoke their language. It brings together:
 
 - **CreaSchool** — an AI mentor that explains things patiently (English or Urdu) and a real classroom system with live chat, self-grading quizzes and assignments.
+- **CreaLab** — a virtual science and computing lab with about 1,000 interactive simulations (Physics, Chemistry, Biology, Mathematics, Astronomy, Computer Science; school to university), plus a Discussion Hub where signed-in students ask questions and debate with evidence, attach photos, PDFs or a simulation, and teachers mark answers as verified.
 - **CreaReach** — a free Academy of curated learning pathways with progress tracking, plus Outreach: one directory of scholarships and universities, contests and learning communities that most students never hear about.
 - **CreaMind** — a private daily journal with a real streak, and a memory game, because learning is a habit, not an event.
 
@@ -32,6 +33,7 @@ It is built to run on a low-end Android phone with a bad signal, and it is built
 | Group                    | What's inside                                                                                                                                                                                                                                         |
 | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🎒 **CreaSchool** (main) | **CreaMentor** (persistent, bilingual, with deep links from the Academy), **CreaClass** (live classes, chat, quizzes, assignments, grades, analytics, weak-area suggestions)                                                                          |
+| 🔬 **CreaLab**           | **Virtual Lab** (`/lab`: search, subject filters, Study Notes, "Ask CreaMentor") and **Discussion Hub** (`/lab/discussion`: guests read, signed-in users post, reply and vote; teachers verify and moderate), joined by a two-section switch |
 | 🧭 **CreaReach**         | **Academy** (`/academy`: search, level filters, per-pathway progress, "continue where you left off") and **Outreach** (`/outreach`: Opportunities + Contests + Community with shared search, filters and "Load more"), joined by a two-section switch |
 | 🌱 **CreaMind**          | **Journal + Memory Game** on one page (`/mind-garden`); the journal streak is maintained by the database                                                                                                                                              |
 
