@@ -40,7 +40,7 @@ import type { Question } from "@/lib/quiz-types";
 import { totalPoints } from "@/lib/quiz-types";
 import { StudentReportDialog } from "@/components/StudentReportDialog";
 
-export const Route = createFileRoute("/teacher/class/$classCode")({
+export const Route = createFileRoute("/mentor-studio/class/$classCode")({
   component: () => (
     <ProtectedRoute role="teacher">
       <ClassDetail />
@@ -295,7 +295,7 @@ function ClassDetail() {
     toast.success("Class updated");
     setEditingClass(false);
     if (newCode !== cls.class_code) {
-      navigate({ to: "/teacher/class/$classCode", params: { classCode: newCode } });
+      navigate({ to: "/mentor-studio/class/$classCode", params: { classCode: newCode } });
     } else {
       await load();
     }
@@ -313,7 +313,7 @@ function ClassDetail() {
     setDeleteClassOpen(false);
     if (error) return toast.error(error.message);
     toast.success("Class deleted");
-    navigate({ to: "/teacher/dashboard" });
+    navigate({ to: "/mentor-studio" });
   };
 
   const openEditAssignment = (a: Assignment) => {
@@ -417,7 +417,7 @@ function ClassDetail() {
         onSignOut={signOut}
       />
       <div className="mx-auto max-w-6xl px-6 py-6">
-        <BackButton to="/teacher/dashboard" />
+        <BackButton to="/mentor-studio" />
       </div>
       <main className="mx-auto max-w-6xl px-6 pb-16">
         {loading ? (
@@ -723,7 +723,7 @@ function ClassDetail() {
                       <li key={a.id} className="space-y-2">
                         <div className="group flex items-start gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm transition hover:border-[var(--color-ember)]/50">
                           <Link
-                            to="/teacher/assignment/$assignmentId"
+                            to="/mentor-studio/assignment/$assignmentId"
                             params={{ assignmentId: a.id }}
                             className="min-w-0 flex-1"
                           >

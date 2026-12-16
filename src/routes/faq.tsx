@@ -10,13 +10,12 @@ export const Route = createFileRoute("/faq")({
       {
         name: "description",
         content:
-          "Answers to common CreaVerse questions: joining classes, becoming a teacher, CreaMentor, grading, privacy, and more.",
+          "Answers to common CreaVerse questions: joining classes, becoming a mentor, AI Mentor, grading, privacy, and more.",
       },
       { property: "og:title", content: "CreaVerse FAQs" },
       {
         property: "og:description",
-        content:
-          "Quick answers about using CreaVerse — classes, teachers, CreaMentor, and privacy.",
+        content: "Quick answers about using CreaVerse — classes, mentors, AI Mentor, and privacy.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: "/faq" },
@@ -45,22 +44,22 @@ export const Route = createFileRoute("/faq")({
 const faqs = [
   {
     q: "How do I join a class?",
-    a: "Sign in as a student, open your dashboard, and enter the class code your teacher shared. You'll instantly see the class, its assignments, and its chat.",
+    a: "Open Classroom, find a public mentor by name or subject (or type a private mentor's code), answer the mentor's questions if they set any, and send your request. Once the mentor accepts, the class, its assignments and its chat appear.",
   },
   {
-    q: "How do I become a teacher?",
-    a: "Everyone starts as a student. Ask an admin for a teacher invite code, then redeem it from your student dashboard — your account upgrades to a teacher immediately.",
+    q: "How do I become a mentor?",
+    a: "Everyone starts as a student. Open Classroom, choose Become a mentor, enter your subject or field, pick public or private, and answer a few short questions. When an admin approves, you get a mentor workspace with its own unique code.",
   },
   {
     q: "How does grading work?",
-    a: "Teachers grade each student's submission per assignment — you'll see the grade and any written feedback on the assignment card in your class view.",
+    a: "Mentors grade each student's submission per assignment — you'll see the grade and any written feedback on the assignment card in your class view.",
   },
   {
-    q: "What are CreaSchool, CreaLab, CreaReach and CreaMind?",
-    a: "CreaVerse has four groups. CreaSchool is the core: the CreaMentor and your CreaClass. CreaLab is a virtual lab with about 1,000 interactive simulations and a Discussion Hub for questions and debates; anyone can run simulations and read discussions, and an account is needed to post. CreaReach has two sections: the Academy of free learning pathways, and Outreach, which brings opportunities, contests and communities together in one directory. CreaMind holds your private journal and a memory game.",
+    q: "What is inside CreaVerse?",
+    a: "CreaSchool is the core: the AI Mentor and your Classroom with real mentors. CreaLab is a virtual lab with about 1,000 interactive simulations, and the Discussion Hub is where students ask questions and debate; anyone can run simulations and read discussions, and an account is needed to post. The Extras box holds CreaMind (a private journal and a memory game), the Academy of free learning pathways, and Outreach (opportunities, contests and communities).",
   },
   {
-    q: "What is the CreaMentor?",
+    q: "What is the AI Mentor?",
     a: "A private tutor powered by AI. Pick a subject and level (school, college, university), then chat naturally — it answers in English or Urdu with worked examples.",
   },
   {
@@ -69,7 +68,7 @@ const faqs = [
   },
   {
     q: "How do admins moderate the platform?",
-    a: "Admins manage teacher invite codes and can suspend accounts. They cannot read your private journal or mentor history.",
+    a: "Admins approve mentor requests, can delete any Discussion Hub post, and can suspend accounts. They cannot read your private journal or mentor history.",
   },
   {
     q: "Do you offer things for free?",

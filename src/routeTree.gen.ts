@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AcademyRouteImport } from './routes/academy'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ClassroomRouteImport } from './routes/classroom'
 import { Route as CommunityRouteImport } from './routes/community'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as ContestsRouteImport } from './routes/contests'
@@ -31,11 +32,11 @@ import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
 import { Route as LabIndexRouteImport } from './routes/lab.index'
 import { Route as LabDiscussionRouteImport } from './routes/lab.discussion'
+import { Route as MentorStudioIndexRouteImport } from './routes/mentor-studio.index'
 import { Route as StudentDashboardRouteImport } from './routes/student.dashboard'
-import { Route as TeacherDashboardRouteImport } from './routes/teacher.dashboard'
+import { Route as MentorStudioAssignmentAssignmentIdRouteImport } from './routes/mentor-studio.assignment.$assignmentId'
+import { Route as MentorStudioClassClassCodeRouteImport } from './routes/mentor-studio.class.$classCode'
 import { Route as StudentClassClassCodeRouteImport } from './routes/student.class.$classCode'
-import { Route as TeacherAssignmentAssignmentIdRouteImport } from './routes/teacher.assignment.$assignmentId'
-import { Route as TeacherClassClassCodeRouteImport } from './routes/teacher.class.$classCode'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -55,6 +56,11 @@ const AcademyRoute = AcademyRouteImport.update({
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ClassroomRoute = ClassroomRouteImport.update({
+  id: '/classroom',
+  path: '/classroom',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CommunityRoute = CommunityRouteImport.update({
@@ -147,30 +153,31 @@ const LabDiscussionRoute = LabDiscussionRouteImport.update({
   path: '/discussion',
   getParentRoute: () => LabRoute,
 } as any)
+const MentorStudioIndexRoute = MentorStudioIndexRouteImport.update({
+  id: '/mentor-studio/',
+  path: '/mentor-studio/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StudentDashboardRoute = StudentDashboardRouteImport.update({
   id: '/student/dashboard',
   path: '/student/dashboard',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TeacherDashboardRoute = TeacherDashboardRouteImport.update({
-  id: '/teacher/dashboard',
-  path: '/teacher/dashboard',
-  getParentRoute: () => rootRouteImport,
-} as any)
+const MentorStudioAssignmentAssignmentIdRoute =
+  MentorStudioAssignmentAssignmentIdRouteImport.update({
+    id: '/mentor-studio/assignment/$assignmentId',
+    path: '/mentor-studio/assignment/$assignmentId',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const MentorStudioClassClassCodeRoute =
+  MentorStudioClassClassCodeRouteImport.update({
+    id: '/mentor-studio/class/$classCode',
+    path: '/mentor-studio/class/$classCode',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const StudentClassClassCodeRoute = StudentClassClassCodeRouteImport.update({
   id: '/student/class/$classCode',
   path: '/student/class/$classCode',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TeacherAssignmentAssignmentIdRoute =
-  TeacherAssignmentAssignmentIdRouteImport.update({
-    id: '/teacher/assignment/$assignmentId',
-    path: '/teacher/assignment/$assignmentId',
-    getParentRoute: () => rootRouteImport,
-  } as any)
-const TeacherClassClassCodeRoute = TeacherClassClassCodeRouteImport.update({
-  id: '/teacher/class/$classCode',
-  path: '/teacher/class/$classCode',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -179,6 +186,7 @@ export interface FileRoutesByFullPath {
   '/about': typeof AboutRoute
   '/academy': typeof AcademyRoute
   '/auth': typeof AuthRoute
+  '/classroom': typeof ClassroomRoute
   '/community': typeof CommunityRoute
   '/contact': typeof ContactRoute
   '/contests': typeof ContestsRoute
@@ -197,17 +205,18 @@ export interface FileRoutesByFullPath {
   '/admin/dashboard': typeof AdminDashboardRoute
   '/lab/discussion': typeof LabDiscussionRoute
   '/student/dashboard': typeof StudentDashboardRoute
-  '/teacher/dashboard': typeof TeacherDashboardRoute
   '/lab/': typeof LabIndexRoute
+  '/mentor-studio/': typeof MentorStudioIndexRoute
+  '/mentor-studio/assignment/$assignmentId': typeof MentorStudioAssignmentAssignmentIdRoute
+  '/mentor-studio/class/$classCode': typeof MentorStudioClassClassCodeRoute
   '/student/class/$classCode': typeof StudentClassClassCodeRoute
-  '/teacher/assignment/$assignmentId': typeof TeacherAssignmentAssignmentIdRoute
-  '/teacher/class/$classCode': typeof TeacherClassClassCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/academy': typeof AcademyRoute
   '/auth': typeof AuthRoute
+  '/classroom': typeof ClassroomRoute
   '/community': typeof CommunityRoute
   '/contact': typeof ContactRoute
   '/contests': typeof ContestsRoute
@@ -225,11 +234,11 @@ export interface FileRoutesByTo {
   '/admin/dashboard': typeof AdminDashboardRoute
   '/lab/discussion': typeof LabDiscussionRoute
   '/student/dashboard': typeof StudentDashboardRoute
-  '/teacher/dashboard': typeof TeacherDashboardRoute
   '/lab': typeof LabIndexRoute
+  '/mentor-studio': typeof MentorStudioIndexRoute
+  '/mentor-studio/assignment/$assignmentId': typeof MentorStudioAssignmentAssignmentIdRoute
+  '/mentor-studio/class/$classCode': typeof MentorStudioClassClassCodeRoute
   '/student/class/$classCode': typeof StudentClassClassCodeRoute
-  '/teacher/assignment/$assignmentId': typeof TeacherAssignmentAssignmentIdRoute
-  '/teacher/class/$classCode': typeof TeacherClassClassCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -237,6 +246,7 @@ export interface FileRoutesById {
   '/about': typeof AboutRoute
   '/academy': typeof AcademyRoute
   '/auth': typeof AuthRoute
+  '/classroom': typeof ClassroomRoute
   '/community': typeof CommunityRoute
   '/contact': typeof ContactRoute
   '/contests': typeof ContestsRoute
@@ -255,11 +265,11 @@ export interface FileRoutesById {
   '/admin/dashboard': typeof AdminDashboardRoute
   '/lab/discussion': typeof LabDiscussionRoute
   '/student/dashboard': typeof StudentDashboardRoute
-  '/teacher/dashboard': typeof TeacherDashboardRoute
   '/lab/': typeof LabIndexRoute
+  '/mentor-studio/': typeof MentorStudioIndexRoute
+  '/mentor-studio/assignment/$assignmentId': typeof MentorStudioAssignmentAssignmentIdRoute
+  '/mentor-studio/class/$classCode': typeof MentorStudioClassClassCodeRoute
   '/student/class/$classCode': typeof StudentClassClassCodeRoute
-  '/teacher/assignment/$assignmentId': typeof TeacherAssignmentAssignmentIdRoute
-  '/teacher/class/$classCode': typeof TeacherClassClassCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -268,6 +278,7 @@ export interface FileRouteTypes {
     | '/about'
     | '/academy'
     | '/auth'
+    | '/classroom'
     | '/community'
     | '/contact'
     | '/contests'
@@ -286,17 +297,18 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/lab/discussion'
     | '/student/dashboard'
-    | '/teacher/dashboard'
     | '/lab/'
+    | '/mentor-studio/'
+    | '/mentor-studio/assignment/$assignmentId'
+    | '/mentor-studio/class/$classCode'
     | '/student/class/$classCode'
-    | '/teacher/assignment/$assignmentId'
-    | '/teacher/class/$classCode'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/about'
     | '/academy'
     | '/auth'
+    | '/classroom'
     | '/community'
     | '/contact'
     | '/contests'
@@ -314,17 +326,18 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/lab/discussion'
     | '/student/dashboard'
-    | '/teacher/dashboard'
     | '/lab'
+    | '/mentor-studio'
+    | '/mentor-studio/assignment/$assignmentId'
+    | '/mentor-studio/class/$classCode'
     | '/student/class/$classCode'
-    | '/teacher/assignment/$assignmentId'
-    | '/teacher/class/$classCode'
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/academy'
     | '/auth'
+    | '/classroom'
     | '/community'
     | '/contact'
     | '/contests'
@@ -343,11 +356,11 @@ export interface FileRouteTypes {
     | '/admin/dashboard'
     | '/lab/discussion'
     | '/student/dashboard'
-    | '/teacher/dashboard'
     | '/lab/'
+    | '/mentor-studio/'
+    | '/mentor-studio/assignment/$assignmentId'
+    | '/mentor-studio/class/$classCode'
     | '/student/class/$classCode'
-    | '/teacher/assignment/$assignmentId'
-    | '/teacher/class/$classCode'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -355,6 +368,7 @@ export interface RootRouteChildren {
   AboutRoute: typeof AboutRoute
   AcademyRoute: typeof AcademyRoute
   AuthRoute: typeof AuthRoute
+  ClassroomRoute: typeof ClassroomRoute
   CommunityRoute: typeof CommunityRoute
   ContactRoute: typeof ContactRoute
   ContestsRoute: typeof ContestsRoute
@@ -372,10 +386,10 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
   StudentDashboardRoute: typeof StudentDashboardRoute
-  TeacherDashboardRoute: typeof TeacherDashboardRoute
+  MentorStudioIndexRoute: typeof MentorStudioIndexRoute
+  MentorStudioAssignmentAssignmentIdRoute: typeof MentorStudioAssignmentAssignmentIdRoute
+  MentorStudioClassClassCodeRoute: typeof MentorStudioClassClassCodeRoute
   StudentClassClassCodeRoute: typeof StudentClassClassCodeRoute
-  TeacherAssignmentAssignmentIdRoute: typeof TeacherAssignmentAssignmentIdRoute
-  TeacherClassClassCodeRoute: typeof TeacherClassClassCodeRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -406,6 +420,13 @@ declare module '@tanstack/react-router' {
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/classroom': {
+      id: '/classroom'
+      path: '/classroom'
+      fullPath: '/classroom'
+      preLoaderRoute: typeof ClassroomRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/community': {
@@ -534,6 +555,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LabDiscussionRouteImport
       parentRoute: typeof LabRoute
     }
+    '/mentor-studio/': {
+      id: '/mentor-studio/'
+      path: '/mentor-studio'
+      fullPath: '/mentor-studio/'
+      preLoaderRoute: typeof MentorStudioIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/student/dashboard': {
       id: '/student/dashboard'
       path: '/student/dashboard'
@@ -541,11 +569,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StudentDashboardRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/teacher/dashboard': {
-      id: '/teacher/dashboard'
-      path: '/teacher/dashboard'
-      fullPath: '/teacher/dashboard'
-      preLoaderRoute: typeof TeacherDashboardRouteImport
+    '/mentor-studio/assignment/$assignmentId': {
+      id: '/mentor-studio/assignment/$assignmentId'
+      path: '/mentor-studio/assignment/$assignmentId'
+      fullPath: '/mentor-studio/assignment/$assignmentId'
+      preLoaderRoute: typeof MentorStudioAssignmentAssignmentIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mentor-studio/class/$classCode': {
+      id: '/mentor-studio/class/$classCode'
+      path: '/mentor-studio/class/$classCode'
+      fullPath: '/mentor-studio/class/$classCode'
+      preLoaderRoute: typeof MentorStudioClassClassCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/student/class/$classCode': {
@@ -553,20 +588,6 @@ declare module '@tanstack/react-router' {
       path: '/student/class/$classCode'
       fullPath: '/student/class/$classCode'
       preLoaderRoute: typeof StudentClassClassCodeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/teacher/assignment/$assignmentId': {
-      id: '/teacher/assignment/$assignmentId'
-      path: '/teacher/assignment/$assignmentId'
-      fullPath: '/teacher/assignment/$assignmentId'
-      preLoaderRoute: typeof TeacherAssignmentAssignmentIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/teacher/class/$classCode': {
-      id: '/teacher/class/$classCode'
-      path: '/teacher/class/$classCode'
-      fullPath: '/teacher/class/$classCode'
-      preLoaderRoute: typeof TeacherClassClassCodeRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -589,6 +610,7 @@ const rootRouteChildren: RootRouteChildren = {
   AboutRoute: AboutRoute,
   AcademyRoute: AcademyRoute,
   AuthRoute: AuthRoute,
+  ClassroomRoute: ClassroomRoute,
   CommunityRoute: CommunityRoute,
   ContactRoute: ContactRoute,
   ContestsRoute: ContestsRoute,
@@ -606,10 +628,11 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   AdminDashboardRoute: AdminDashboardRoute,
   StudentDashboardRoute: StudentDashboardRoute,
-  TeacherDashboardRoute: TeacherDashboardRoute,
+  MentorStudioIndexRoute: MentorStudioIndexRoute,
+  MentorStudioAssignmentAssignmentIdRoute:
+    MentorStudioAssignmentAssignmentIdRoute,
+  MentorStudioClassClassCodeRoute: MentorStudioClassClassCodeRoute,
   StudentClassClassCodeRoute: StudentClassClassCodeRoute,
-  TeacherAssignmentAssignmentIdRoute: TeacherAssignmentAssignmentIdRoute,
-  TeacherClassClassCodeRoute: TeacherClassClassCodeRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

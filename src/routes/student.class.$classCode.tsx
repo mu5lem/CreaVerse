@@ -295,7 +295,7 @@ function StudentClass() {
     });
     setSubmittingLeave(false);
     if (error) return toast.error(error.message);
-    toast.success("Request sent to your teacher");
+    toast.success("Request sent to your mentor");
     setLeaveOpen(false);
     setLeaveReason("");
     await load();
@@ -340,13 +340,13 @@ function StudentClass() {
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 {enrollment?.suspended && (
                   <span className="rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">
-                    Your teacher has suspended you from this class.
+                    Your mentor has suspended you from this class.
                   </span>
                 )}
                 {pendingRequest ? (
                   <span className="rounded-full border border-border bg-background px-3 py-1 text-xs text-muted-foreground">
                     {pendingRequest.kind === "leave"
-                      ? "Leave request pending teacher approval"
+                      ? "Leave request pending mentor approval"
                       : "Reactivation request pending"}
                   </span>
                 ) : (
@@ -419,7 +419,7 @@ function StudentClass() {
                         }}
                         className="mt-3 inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground hover:text-foreground"
                       >
-                        <Sparkles className="h-3 w-3" /> Ask CreaMentor about this
+                        <Sparkles className="h-3 w-3" /> Ask AI Mentor about this
                       </Link>
 
                       {a.assignment_kind === "quiz" ? (
@@ -552,7 +552,7 @@ function StudentClass() {
                       ) : (
                         <div className="mt-4 space-y-2">
                           <textarea
-                            placeholder="Notes for your teacher"
+                            placeholder="Notes for your mentor"
                             rows={2}
                             value={draft.notes}
                             onChange={(e) =>
@@ -595,7 +595,7 @@ function StudentClass() {
               <div className="mt-8">
                 <div className="mb-2 flex items-center gap-2 text-sm text-muted-foreground">
                   <span className="font-medium text-foreground">
-                    Private chat with {cls.teacher_name || "your teacher"}
+                    Private chat with {cls.teacher_name || "your mentor"}
                   </span>
                 </div>
                 <DirectMessagePanel
@@ -627,7 +627,7 @@ function StudentClass() {
               {enrollment?.suspended ? "Request reactivation" : "Request to leave this class"}
             </div>
             <p className="mb-3 text-sm text-muted-foreground">
-              Your teacher will review and approve or deny this request.
+              Your mentor will review and approve or deny this request.
             </p>
             <textarea
               value={leaveReason}

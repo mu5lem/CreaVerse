@@ -77,13 +77,13 @@ export const Route = createFileRoute("/outreach")({
   loader: ({ context }) => context.queryClient.ensureQueryData(directoryQuery),
   head: () => ({
     meta: [
-      { title: "CreaReach — Opportunities, Contests & Community | CreaVerse" },
+      { title: "Outreach — Opportunities, Contests & Community | CreaVerse" },
       {
         name: "description",
         content:
-          "Explore Pakistani and global scholarships, universities, contests and learning communities in CreaVerse CreaReach.",
+          "Explore Pakistani and global scholarships, universities, contests and learning communities in CreaVerse Outreach.",
       },
-      { property: "og:title", content: "CreaReach — CreaVerse" },
+      { property: "og:title", content: "Outreach — CreaVerse" },
       {
         property: "og:description",
         content: "Opportunities, Contests and Community in one directory.",
@@ -94,7 +94,7 @@ export const Route = createFileRoute("/outreach")({
   }),
   errorComponent: () => (
     <p role="alert" className="p-6">
-      CreaReach could not load. Please try again.
+      Outreach could not load. Please try again.
     </p>
   ),
   notFoundComponent: () => <p className="p-6">Directory not found.</p>,
@@ -218,7 +218,7 @@ function OutreachPage() {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
-        title="CreaReach"
+        title="Outreach"
         role={profile?.role}
         email={profile?.email}
         onSignOut={signOut}
@@ -236,7 +236,7 @@ function OutreachPage() {
           placeholder="Search Opportunities, Contests and Community"
           className="mt-6 w-full rounded-lg border border-input bg-background px-4 py-3 text-sm"
         />
-        <nav aria-label="CreaReach tabs" className="my-5 flex flex-wrap gap-2">
+        <nav aria-label="Outreach tabs" className="my-5 flex flex-wrap gap-2">
           {tabs.map((t) => (
             <Button asChild variant={active === t ? "default" : "outline"} key={t}>
               <Link to="/outreach" search={{ tab: t, q }}>

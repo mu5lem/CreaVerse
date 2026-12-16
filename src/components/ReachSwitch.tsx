@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { BookOpen, Compass } from "lucide-react";
 
-/** The two sections of CreaReach: Academy (learn) and Outreach (opportunities, contests, community). */
+/** The two sections of the Academy and Outreach area: Academy (learn) and Outreach (opportunities, contests, community). */
 export function ReachSwitch({ active }: { active: "academy" | "outreach" }) {
   const base =
     "inline-flex items-center gap-2 rounded-full px-5 py-1.5 text-sm font-medium transition";
@@ -9,7 +9,7 @@ export function ReachSwitch({ active }: { active: "academy" | "outreach" }) {
   const off = "text-muted-foreground hover:text-foreground";
   return (
     <nav
-      aria-label="CreaReach sections"
+      aria-label="Academy and Outreach sections"
       className="mb-6 inline-flex rounded-full border border-border bg-card p-1"
     >
       <Link

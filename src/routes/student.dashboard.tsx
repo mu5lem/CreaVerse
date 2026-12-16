@@ -30,15 +30,9 @@ interface EnrolledClass {
 function StudentDashboard() {
   const { profile, signOut, refreshProfile, user } = useAuth();
   const navigate = useNavigate();
-  const [inviteCode, setInviteCode] = useState("");
-  const [upgrading, setUpgrading] = useState(false);
-  const [classCode, setClassCode] = useState("");
-  const [joining, setJoining] = useState(false);
   const [classes, setClasses] = useState<EnrolledClass[]>([]);
   const [loading, setLoading] = useState(true);
   const [grades, setGrades] = useState<{ grade: string | null; class_code: string }[]>([]);
-  const [schoolName, setSchoolName] = useState("");
-  const [requesting, setRequesting] = useState(false);
   const [academy, setAcademy] = useState<AcademyCategory[] | null>(null);
   const [streak, setStreak] = useState<number | null>(null);
 
@@ -49,19 +43,6 @@ function StudentDashboard() {
       if (!error && typeof data === "number") setStreak(data);
     });
   }, [user]);
-
-  const handleRequestCode = async () => {
-    if (!user || requesting) return;
-    setRequesting(true);
-    const { error } = await supabase.from("teacher_requests").insert({
-      user_id: user.id,
-      school_name: schoolName.trim() || null,
-    });
-    setRequesting(false);
-    if (error) return toast.error(error.message);
-    toast.success("Request sent — an admin will review it soon.");
-    setSchoolName("");
-  };
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -97,51 +78,6 @@ function StudentDashboard() {
   useEffect(() => {
     load();
   }, [load]);
-
-  const handleEnroll = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || joining) return;
-    const code = classCode.trim().toUpperCase();
-    if (!code) return;
-    setJoining(true);
-    const { data, error } = await supabase.rpc("join_class", { _code: code });
-    setJoining(false);
-    const result = data as { success: boolean; error?: string } | null;
-    if (error) {
-      toast.error(error.message);
-    } else if (!result?.success) {
-      toast.error(result?.error ?? "Could not join that class");
-    } else {
-      toast.success("Enrolled!");
-    }
-    setClassCode("");
-    await load();
-  };
-
-  const handleUpgrade = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inviteCode.trim() || upgrading) return;
-    setUpgrading(true);
-    try {
-      const { data, error } = await supabase.rpc("request_role_upgrade", {
-        requested_role: "teacher",
-        invite_code: inviteCode.trim(),
-      });
-      if (error) throw error;
-      const result = data as { success: boolean; error?: string };
-      if (!result.success) {
-        toast.error(result.error ?? "Invite code was rejected");
-        return;
-      }
-      toast.success("You're now a teacher — welcome!");
-      await refreshProfile();
-      navigate({ to: "/teacher/dashboard" });
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Something went wrong");
-    } finally {
-      setUpgrading(false);
-    }
-  };
 
   // Predictive analytics: parse numeric grades, compute overall + per-class avg
   const analytics = useMemo(() => {
@@ -294,7 +230,7 @@ function StudentDashboard() {
                           }}
                           className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
                         >
-                          <Sparkles className="h-3 w-3" /> Ask CreaMentor
+                          <Sparkles className="h-3 w-3" /> Ask AI Mentor
                         </Link>
                         {picks.map((p) => (
                           <a
@@ -317,33 +253,7 @@ function StudentDashboard() {
           </div>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
-          <form
-            onSubmit={handleEnroll}
-            className="rounded-2xl border border-border bg-card p-6 shadow-sm"
-          >
-            <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--color-parchment)] text-[var(--color-ink)]">
-              <BookOpen className="h-5 w-5" />
-            </div>
-            <h2 className="font-display text-xl text-foreground">Join a Class</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Enter the class code your teacher gave you.
-            </p>
-            <input
-              value={classCode}
-              onChange={(e) => setClassCode(e.target.value)}
-              placeholder="Class code"
-              className="mt-4 w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm uppercase outline-none focus:border-[var(--color-ember)] focus:ring-2 focus:ring-[var(--color-ember)]/20"
-            />
-            <button
-              type="submit"
-              disabled={joining || !classCode.trim()}
-              className="mt-3 w-full rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
-            >
-              {joining ? "Joining…" : "Enroll"}
-            </button>
-          </form>
-
+        <div className="grid gap-6 md:grid-cols-2">
           <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
             <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--color-parchment)] text-[var(--color-ink)]">
               <GraduationCap className="h-5 w-5" />
@@ -377,50 +287,22 @@ function StudentDashboard() {
             )}
           </div>
 
-          <form
-            onSubmit={handleUpgrade}
-            className="rounded-2xl border border-[var(--color-ember)]/40 bg-card p-6 shadow-sm"
-          >
+          <div className="rounded-2xl border border-[var(--color-ember)]/40 bg-card p-6 shadow-sm">
             <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--color-ember)]/15 text-[var(--color-ember)]">
               <Sparkles className="h-5 w-5" />
             </div>
-            <h2 className="font-display text-xl text-foreground">Become a Teacher</h2>
+            <h2 className="font-display text-xl text-foreground">Find a mentor</h2>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
-              Got an invite code from {brand.name}? Enter it below to unlock a teacher workspace.
-              Codes come from an existing admin or teacher — admin accounts are never self-service.
+              Browse public mentors by subject, or enter a private mentor's code to ask to join
+              their classroom. You can also apply to become a mentor yourself.
             </p>
-            <input
-              value={inviteCode}
-              onChange={(e) => setInviteCode(e.target.value)}
-              placeholder="Invite code"
-              className="mt-4 w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm outline-none focus:border-[var(--color-ember)] focus:ring-2 focus:ring-[var(--color-ember)]/20"
-            />
-            <button
-              type="submit"
-              disabled={upgrading || !inviteCode.trim()}
-              className="mt-3 w-full rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+            <Link
+              to="/classroom"
+              className="mt-4 inline-flex w-full items-center justify-center rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
             >
-              {upgrading ? "Checking…" : "Redeem code"}
-            </button>
-            <div className="mt-5 border-t border-border pt-4">
-              <p className="text-sm text-muted-foreground">No code? Ask an admin for one.</p>
-              <input
-                value={schoolName}
-                onChange={(e) => setSchoolName(e.target.value)}
-                maxLength={150}
-                placeholder="School name (optional)"
-                className="mt-2 w-full rounded-lg border border-input bg-background px-4 py-2.5 text-sm outline-none focus:border-[var(--color-ember)] focus:ring-2 focus:ring-[var(--color-ember)]/20"
-              />
-              <button
-                type="button"
-                onClick={handleRequestCode}
-                disabled={requesting}
-                className="mt-3 w-full rounded-full border border-border bg-card px-5 py-2.5 text-sm font-medium text-foreground transition hover:bg-secondary disabled:opacity-60"
-              >
-                {requesting ? "Sending…" : "Request a code from admin"}
-              </button>
-            </div>
-          </form>
+              Open Classroom
+            </Link>
+          </div>
         </div>
       </main>
     </div>

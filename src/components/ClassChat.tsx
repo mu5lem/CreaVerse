@@ -237,7 +237,7 @@ export function ClassChat({ classCode }: { classCode: string }) {
                       <span>{nameFor(m.sender_id)}</span>
                       {isTeacher && (
                         <span className="rounded-full bg-[var(--color-ember)] px-1.5 py-0.5 text-[9px] font-semibold text-white">
-                          Teacher
+                          Mentor
                         </span>
                       )}
                       <span>

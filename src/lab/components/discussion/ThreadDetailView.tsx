@@ -52,6 +52,27 @@ function formatDateLabel(iso: string): string {
   }
 }
 
+const ENDORSE_AT = 5;
+
+/** Author standing earned from the community and from mentor verifications. */
+function ReputationBadge({ points }: { points?: number }) {
+  if (!points || points < 10) return null;
+  const trusted = points >= 40;
+  return (
+    <span
+      title={`${points} reputation points: upvotes received, plus mentor verifications`}
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
+        trusted
+          ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+          : "bg-[var(--parchment)] text-[var(--muted-foreground)]"
+      }`}
+    >
+      <BadgeCheck className="w-3 h-3" />
+      {trusted ? "Trusted contributor" : "Contributor"}
+    </span>
+  );
+}
+
 export function ThreadDetailView({
   detail,
   currentUser,
@@ -75,10 +96,10 @@ export function ThreadDetailView({
   const [replyError, setReplyError] = useState("");
 
   const canModerateVerify = currentUser?.role === "mentor";
-  const isMod = currentUser?.role === "mentor";
+  const isAdmin = Boolean(currentUser?.isAdmin);
   const modTools = (target: "thread" | "reply", id: string, authorId: string, reports?: number) => (
     <div className="flex items-center gap-2">
-      {isMod && (reports ?? 0) > 0 && (
+      {isAdmin && (reports ?? 0) > 0 && (
         <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
           {reports} report{reports === 1 ? "" : "s"}
         </span>
@@ -93,7 +114,7 @@ export function ThreadDetailView({
           <span>Report</span>
         </button>
       )}
-      {currentUser && (isMod || currentUser.id === authorId) && (
+      {currentUser && (isAdmin || currentUser.id === authorId) && (
         <button
           type="button"
           onClick={() => onDelete(target, id)}
@@ -165,6 +186,7 @@ export function ThreadDetailView({
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex flex-wrap items-center gap-1.5 text-[var(--muted-foreground)]">
             <span className="font-semibold text-[var(--foreground)]">{reply.authorName}</span>
+            <ReputationBadge points={detail.reputation?.[reply.authorId]} />
             {reply.authorRole === "mentor" && (
               <>
                 <span aria-hidden="true">·</span>
@@ -190,12 +212,23 @@ export function ThreadDetailView({
             <span>{formatDateLabel(reply.createdAt)}</span>
           </div>
 
-          {reply.isVerified && (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-              <BadgeCheck className="w-4 h-4" />
-              <span>Peer-Verified</span>
-            </span>
-          )}
+          <div className="flex items-center gap-3">
+            {!reply.isVerified && reply.upvotes >= ENDORSE_AT && (reply.reportCount ?? 0) === 0 && (
+              <span
+                title={`${ENDORSE_AT}+ students found this helpful`}
+                className="inline-flex items-center gap-1 text-xs font-semibold text-sky-700 dark:text-sky-300"
+              >
+                <BadgeCheck className="w-4 h-4" />
+                <span>Community-Endorsed</span>
+              </span>
+            )}
+            {reply.isVerified && (
+              <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                <BadgeCheck className="w-4 h-4" />
+                <span>Mentor-Verified</span>
+              </span>
+            )}
+          </div>
         </div>
 
         <MathText text={reply.body} className="text-sm text-[var(--foreground)]" />
@@ -234,7 +267,7 @@ export function ThreadDetailView({
                 className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:border-emerald-500/60 transition-colors cursor-pointer"
               >
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span>{reply.isVerified ? "Unverify" : "Mark Peer-Verified"}</span>
+                <span>{reply.isVerified ? "Unverify" : "Mark Mentor-Verified"}</span>
               </button>
             )}
           </div>
@@ -271,6 +304,7 @@ export function ThreadDetailView({
             )}
             <span aria-hidden="true">·</span>
             <span>{thread.authorName}</span>
+            <ReputationBadge points={detail.reputation?.[thread.authorId]} />
             <span aria-hidden="true">·</span>
             <span>{formatDateLabel(thread.createdAt)}</span>
           </div>
@@ -477,7 +511,7 @@ export function ThreadDetailView({
       ) : (
         <div className="space-y-3">
           <h3 className="font-display text-base font-semibold text-[var(--foreground)] pb-2 border-b border-[var(--border)]">
-            Peer Answers ({replies.length})
+            Answers ({replies.length})
           </h3>
           {replies.length === 0 ? (
             <div className="p-5 rounded-2xl border border-[var(--border)] bg-[var(--card)] text-sm text-[var(--muted-foreground)]">

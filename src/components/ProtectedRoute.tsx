@@ -5,7 +5,7 @@ import { BrandedLoader } from "./BrandedLoader";
 
 const roleHome: Record<Role, string> = {
   student: "/student/dashboard",
-  teacher: "/teacher/dashboard",
+  teacher: "/mentor-studio",
   admin: "/admin/dashboard",
 };
 

@@ -7,7 +7,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { LogOut, ArrowLeft } from "lucide-react";
 
 function homeFor(role: string) {
-  if (role === "teacher") return "/teacher/dashboard";
+  if (role === "teacher") return "/mentor-studio";
   if (role === "admin") return "/admin/dashboard";
   return "/student/dashboard";
 }

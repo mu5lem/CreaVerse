@@ -9,7 +9,7 @@ export const Route = createFileRoute("/privacy")({
       {
         name: "description",
         content:
-          "How CreaVerse collects, uses, and protects your data as an education platform for students, teachers, and admins.",
+          "How CreaVerse collects, uses, and protects your data as an education platform for students, mentors, and admins.",
       },
       { property: "og:title", content: "CreaVerse Privacy Policy" },
       {
@@ -81,7 +81,7 @@ function PrivacyPage() {
             database-level policies).
           </li>
           <li>
-            Your class chat and submissions are visible to that class's teacher and enrolled
+            Your class chat and submissions are visible to that class's mentor and enrolled
             classmates as appropriate.
           </li>
           <li>

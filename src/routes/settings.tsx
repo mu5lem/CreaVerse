@@ -78,7 +78,7 @@ function SettingsPage() {
   const home = useMemo(() => {
     if (!profile) return "/";
     return profile.role === "teacher"
-      ? "/teacher/dashboard"
+      ? "/mentor-studio"
       : profile.role === "admin"
         ? "/admin/dashboard"
         : "/student/dashboard";
@@ -177,7 +177,7 @@ function SettingsPage() {
           </h1>
           <p className="mt-2 text-muted-foreground">
             Choose how CreaVerse looks on this device. You can use the learning features without an
-            account; CreaClass requires one.
+            account; Classroom requires one.
           </p>
           <section className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-sm">
             <div className="mb-4 flex items-center gap-2">
@@ -205,7 +205,7 @@ function SettingsPage() {
             search={{ mode: "signup" }}
             className="mt-6 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
           >
-            Create an account for CreaClass
+            Create an account for Classroom
           </Link>
         </main>
       </div>

@@ -204,7 +204,7 @@ export function DiscussionHub({
     await run(async () => {
       if (c.mode === "report") {
         await repository.report(c.target, c.id, reason);
-        setNotice("Thanks. A teacher will review this report.");
+        setNotice("Thanks. An admin will review this report.");
       } else {
         await repository.deletePost(c.target, c.id);
         if (c.target === "thread") setSelectedThreadId(null);
@@ -363,7 +363,7 @@ export function DiscussionHub({
                 >
                   <option value="top">Top Voted</option>
                   <option value="debated">Most Active</option>
-                  <option value="verified">Peer-Verified First</option>
+                  <option value="verified">Mentor-Verified First</option>
                   <option value="newest">Newest</option>
                 </select>
               </div>
@@ -461,7 +461,7 @@ export function DiscussionHub({
                         {t.hasVerifiedAnswer && (
                           <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                             <BadgeCheck className="w-3.5 h-3.5" />
-                            <span>Peer-Verified</span>
+                            <span>Mentor-Verified</span>
                           </span>
                         )}
                       </div>

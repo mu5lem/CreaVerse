@@ -1,7 +1,7 @@
 # CreaVerse — Education for Everyone
 
 > **Learn, Visualize, and Build Things.**
-> A Pakistan-first, open-source learning universe for students, teachers, and creators — organised into four groups: **CreaSchool**, **CreaLab**, **CreaReach** and **CreaMind**.
+> A Pakistan-first, open-source learning universe for students, mentors, and creators — organised into CreaSchool, CreaLab, the Discussion Hub and an Extras box (CreaMind, Academy, Outreach).
 
 ---
 
@@ -18,8 +18,8 @@ CreaVerse is my answer to that gap.
 It is a **full-stack, open, free-to-use learning platform** designed for the students who don't have access to expensive tutors, elite schools, or foreign apps that never spoke their language. It brings together:
 
 - **CreaSchool** — an AI mentor that explains things patiently (English or Urdu) and a real classroom system with live chat, self-grading quizzes and assignments.
-- **CreaLab** — a virtual science and computing lab with about 1,000 interactive simulations (Physics, Chemistry, Biology, Mathematics, Astronomy, Computer Science; school to university), plus a Discussion Hub where signed-in students ask questions and debate with evidence, attach photos, PDFs or a simulation, and teachers mark answers as verified.
-- **CreaReach** — a free Academy of curated learning pathways with progress tracking, plus Outreach: one directory of scholarships and universities, contests and learning communities that most students never hear about.
+- **CreaLab** — a virtual science and computing lab with about 1,000 interactive simulations (Physics, Chemistry, Biology, Mathematics, Astronomy, Computer Science; school to university), plus a Discussion Hub where signed-in students ask questions and debate with evidence, attach photos, PDFs or a simulation, and mentors mark answers as verified, with community endorsements and reputation badges.
+- **Extras** — **Academy**, a free Academy of curated learning pathways with progress tracking, plus Outreach: one directory of scholarships and universities, contests and learning communities that most students never hear about.
 - **CreaMind** — a private daily journal with a real streak, and a memory game, because learning is a habit, not an event.
 
 It is built to run on a low-end Android phone with a bad signal, and it is built to stay free.
@@ -30,16 +30,16 @@ It is built to run on a low-end Android phone with a bad signal, and it is built
 
 ## The three groups
 
-| Group                    | What's inside                                                                                                                                                                                                                                         |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 🎒 **CreaSchool** (main) | **CreaMentor** (persistent, bilingual, with deep links from the Academy), **CreaClass** (live classes, chat, quizzes, assignments, grades, analytics, weak-area suggestions)                                                                          |
-| 🔬 **CreaLab**           | **Virtual Lab** (`/lab`: search, subject filters, Study Notes, "Ask CreaMentor") and **Discussion Hub** (`/lab/discussion`: guests read, signed-in users post, reply and vote; teachers verify and moderate), joined by a two-section switch |
-| 🧭 **CreaReach**         | **Academy** (`/academy`: search, level filters, per-pathway progress, "continue where you left off") and **Outreach** (`/outreach`: Opportunities + Contests + Community with shared search, filters and "Load more"), joined by a two-section switch |
-| 🌱 **CreaMind**          | **Journal + Memory Game** on one page (`/mind-garden`); the journal streak is maintained by the database                                                                                                                                              |
+| Group                    | What's inside                                                                                                                                                                                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 🎒 **CreaSchool** (main) | **AI Mentor** (persistent, bilingual, with deep links from the Academy), **Classroom** (live classes, chat, quizzes, assignments, grades, analytics, weak-area suggestions)                                                                                                  |
+| 🔬 **CreaLab**           | **Virtual Lab** (`/lab`: search, subject filters, Study Notes, "Ask AI Mentor") and **Discussion Hub** (`/lab/discussion`: guests read, signed-in users post, reply and vote; mentors verify, authors and admins delete; bad-word filter on), joined by a two-section switch |
+| 🧭 **CreaReach**         | **Academy** (`/academy`: search, level filters, per-pathway progress, "continue where you left off") and **Outreach** (`/outreach`: Opportunities + Contests + Community with shared search, filters and "Load more"), joined by a two-section switch                        |
+| 🌱 **CreaMind**          | **Journal + Memory Game** on one page (`/mind-garden`); the journal streak is maintained by the database                                                                                                                                                                     |
 
 FAQ, Contact, Privacy and Terms are small links at the bottom of every page.
 
-CreaMentor, CreaReach and CreaMind are open without signing in. Guest Academy progress and journal entries stay on the current device; an account is needed for CreaClass and account-synced features. Accounts use a username and password (no email needed), with teacher onboarding by invite code or admin approval. Built for Pakistan first, the world next .
+AI Mentor, CreaLab and the Extras (CreaMind, Academy, Outreach) are open without signing in. Guest Academy progress and journal entries stay on the current device; an account is needed for Classroom and account-synced features. Accounts use a username and password (no email needed), with mentor onboarding by an admin-approved request (each mentor gets a unique workspace code; public or private). Built for Pakistan first, the world next .
 
 ---
 
@@ -62,7 +62,7 @@ src/
 │   ├── index.tsx         # Landing page
 │   ├── auth.tsx          # Username + password sign in / sign up
 │   ├── student.*.tsx     # Student dashboard & classes
-│   ├── teacher.*.tsx     # Teacher dashboard & class management
+│   ├── mentor-studio.*.tsx # Mentor Studio & class management; classroom.tsx = find/join a mentor
 │   ├── admin.dashboard   # Admin console
 │   ├── mentor.tsx        # AI mentor chat
 │   ├── academy.tsx       # Academy (data lazy-loaded from lib/academy-data)
@@ -97,7 +97,7 @@ bun run dev            # http://localhost:8080
 3. In **Authentication → Providers → Email**, keep email sign-in enabled and **turn off "Confirm email"**. Accounts use an internal address like `username@users.creaverse.local`, so no email is ever sent.
 4. Create a private storage bucket named `classroom-files`.
 5. Make yourself admin: `insert into admin_users(user_id) values ('<your-user-id>'); update profiles set role='admin' where id='<your-user-id>';`
-6. Optional: add `GEMINI_API_KEY` (Google AI Studio) under Supabase Dashboard → Edge Functions → Secrets (function `ai-mentor`, deployed from `supabase/functions/ai-mentor`) to turn on the **Online** CreaMentor (guests included, with per-person daily limits). Without it the Mentor runs on-device only. Never expose the key with a `VITE_` prefix.
+6. Optional: add `GEMINI_API_KEY` (Google AI Studio) under Supabase Dashboard → Edge Functions → Secrets (function `ai-mentor`, deployed from `supabase/functions/ai-mentor`) to turn on the **Online** AI Mentor (guests included, with per-person daily limits). Without it the Mentor runs on-device only. Never expose the key with a `VITE_` prefix.
 
 ## Deploying
 

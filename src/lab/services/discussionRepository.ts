@@ -277,7 +277,17 @@ export class SupabaseDiscussionRepository implements DiscussionRepository {
         rows.map((r) => r.id),
       ),
     ]);
-    return { thread: mapThread(t as ThreadRow, tv), replies: rows.map((r) => mapPost(r, pv)) };
+    const authorIds = [...new Set([(t as ThreadRow).author_id, ...rows.map((r) => r.author_id)])];
+    const reputation: Record<string, number> = {};
+    const { data: rep } = await supabase.rpc("discussion_reputation", { _ids: authorIds });
+    (rep ?? []).forEach((r) => {
+      reputation[r.author_id] = r.points;
+    });
+    return {
+      thread: mapThread(t as ThreadRow, tv),
+      replies: rows.map((r) => mapPost(r, pv)),
+      reputation,
+    };
   }
 
   async createThread(input: CreateThreadInput): Promise<DiscussionThread> {

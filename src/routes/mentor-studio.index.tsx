@@ -5,6 +5,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { GroupNav } from "@/components/GroupNav";
+import { MentorWorkspace } from "@/components/MentorWorkspace";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { PlusCircle, GraduationCap, Users, AlertTriangle, Trash2 } from "lucide-react";
@@ -19,7 +20,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 
-export const Route = createFileRoute("/teacher/dashboard")({
+export const Route = createFileRoute("/mentor-studio/")({
   component: () => (
     <ProtectedRoute role="teacher">
       <TeacherDashboard />
@@ -34,6 +35,13 @@ interface ClassRow {
   grade: string | null;
   description: string | null;
   created_at: string;
+}
+
+const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function randomClassCode(): string {
+  const bytes = new Uint8Array(8);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => CODE_ALPHABET[b % 32]).join("");
 }
 
 function TeacherDashboard() {
@@ -113,8 +121,8 @@ function TeacherDashboard() {
   const createClass = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || creating) return;
-    const code = form.class_code.trim().toUpperCase();
-    if (!code || !form.title.trim()) return;
+    if (!form.title.trim()) return;
+    const code = randomClassCode();
     setCreating(true);
     const { error } = await supabase.from("classes").insert({
       teacher_id: user.id,
@@ -150,7 +158,7 @@ function TeacherDashboard() {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
-        title="Teacher Studio"
+        title="Mentor Studio"
         role={profile.role}
         email={profile.email}
         onSignOut={signOut}
@@ -166,7 +174,7 @@ function TeacherDashboard() {
             Your studio
           </h1>
           <p className="mt-2 text-muted-foreground">
-            Design classes, invite students with a code, and shape the way they learn.
+            Run your classroom, review join requests, and shape the way students learn.
           </p>
         </div>
 
@@ -196,6 +204,8 @@ function TeacherDashboard() {
           )}
         </div>
 
+        {user && <MentorWorkspace userId={user.id} />}
+
         <div className="grid gap-6 md:grid-cols-3">
           <form
             onSubmit={createClass}
@@ -205,7 +215,9 @@ function TeacherDashboard() {
               <PlusCircle className="h-5 w-5" />
             </div>
             <h2 className="font-display text-xl text-foreground">Create a Class</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Students join with the class code.</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Each class gets its own unique code automatically.
+            </p>
             <div className="mt-4 space-y-3">
               <input
                 required
@@ -213,13 +225,6 @@ function TeacherDashboard() {
                 value={form.title}
                 onChange={(e) => setForm({ ...form, title: e.target.value })}
                 className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-              />
-              <input
-                required
-                placeholder="Class code (e.g. MATH101)"
-                value={form.class_code}
-                onChange={(e) => setForm({ ...form, class_code: e.target.value })}
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm uppercase"
               />
               <input
                 placeholder="Grade / level (optional)"
@@ -265,7 +270,7 @@ function TeacherDashboard() {
                     className="group relative rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:border-[var(--color-ember)]/60"
                   >
                     <Link
-                      to="/teacher/class/$classCode"
+                      to="/mentor-studio/class/$classCode"
                       params={{ classCode: c.class_code }}
                       className="block"
                     >

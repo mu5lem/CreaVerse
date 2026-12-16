@@ -3,7 +3,7 @@ import { BookOpen, X } from "lucide-react";
 import type { AcademyCategory } from "@/lib/academy-data";
 import { flattenAcademy } from "@/lib/academy-utils";
 
-/** Inline picker that lets a teacher choose a Academy resource to attach to an assignment. */
+/** Inline picker that lets a mentor choose an Academy resource to attach to an assignment. */
 export function AcademyPicker({ onPick }: { onPick: (url: string) => void }) {
   const [open, setOpen] = useState(false);
   const [data, setData] = useState<AcademyCategory[] | null>(null);

@@ -22,13 +22,13 @@ import {
 export const Route = createFileRoute("/academy")({
   head: () => ({
     meta: [
-      { title: "Academy — Free Learning Pathways | CreaReach | CreaVerse" },
+      { title: "Academy — Free Learning Pathways | CreaVerse" },
       {
         name: "description",
         content:
           "Free learning pathways for Pakistani and global students — Matric, FSc, MDCAT, ECAT, CSS/PMS, university courses and career skills.",
       },
-      { property: "og:title", content: "Academy — CreaReach — CreaVerse" },
+      { property: "og:title", content: "Academy — CreaVerse" },
       {
         property: "og:description",
         content:
@@ -233,7 +233,7 @@ function AcademyPage() {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
-        title="CreaReach"
+        title="Academy"
         role={profile?.role}
         email={profile?.email}
         onSignOut={signOut}
@@ -410,7 +410,7 @@ function AcademyPage() {
                               }}
                               className="inline-flex items-center gap-1 rounded-full border border-border px-3 py-1 text-xs font-medium text-muted-foreground transition hover:text-foreground"
                             >
-                              <Sparkles className="h-3 w-3" /> Ask CreaMentor
+                              <Sparkles className="h-3 w-3" /> Ask AI Mentor
                             </Link>
                           </div>
                         </div>

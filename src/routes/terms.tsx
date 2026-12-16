@@ -13,7 +13,7 @@ export const Route = createFileRoute("/terms")({
       { property: "og:title", content: "CreaVerse Terms of Service" },
       {
         property: "og:description",
-        content: "Rules of the road for using CreaVerse as a student, teacher, or admin.",
+        content: "Rules of the road for using CreaVerse as a student, mentor, or admin.",
       },
       { property: "og:type", content: "article" },
       { property: "og:url", content: "/terms" },
@@ -54,9 +54,7 @@ function TermsPage() {
             You are responsible for keeping your credentials safe and for activity under your
             account.
           </li>
-          <li>
-            Everyone starts as a student; teacher access requires a valid admin-issued invite code.
-          </li>
+          <li>Everyone starts as a student; mentor access requires an admin-approved request.</li>
           <li>Admin accounts are never self-service.</li>
         </ul>
 

@@ -17,7 +17,7 @@ import {
   type Question,
 } from "@/lib/quiz-types";
 
-export const Route = createFileRoute("/teacher/assignment/$assignmentId")({
+export const Route = createFileRoute("/mentor-studio/assignment/$assignmentId")({
   component: () => (
     <ProtectedRoute role="teacher">
       <AssignmentGrading />

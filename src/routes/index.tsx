@@ -1,3 +1,4 @@
+import { ExtrasBox } from "@/components/GroupNav";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { BookLogo } from "@/components/BookLogo";
@@ -28,14 +29,14 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "CreaVerse is a Pakistan-first learning platform with four parts: CreaSchool (CreaMentor, CreaClass), CreaLab (virtual lab and discussion hub), CreaReach (Academy, opportunities, contests, community) and CreaMind (journal and memory game).",
+          "CreaVerse is a Pakistan-first learning platform with four parts: CreaSchool (AI Mentor, Classroom), CreaLab (virtual lab), the Discussion Hub, and Extras (CreaMind, Academy, Outreach).",
       },
 
       { property: "og:title", content: "CreaVerse — Education for Everyone" },
       {
         property: "og:description",
         content:
-          "Learn, visualize, and build things. A learning universe for Pakistani students and teachers, from Matric to university.",
+          "Learn, visualize, and build things. A learning universe for Pakistani students and mentors, from Matric to university.",
       },
       { property: "og:type", content: "website" },
       { property: "og:url", content: `${brand.siteUrl}/` },
@@ -52,7 +53,7 @@ export const Route = createFileRoute("/")({
 
 const roleHome = {
   student: "/student/dashboard",
-  teacher: "/teacher/dashboard",
+  teacher: "/mentor-studio",
   admin: "/admin/dashboard",
 } as const;
 
@@ -119,7 +120,7 @@ function Landing() {
             Learn, Visualize, and Build Things.
           </p>
           <p className="mt-3 max-w-2xl text-base leading-relaxed text-muted-foreground">
-            {brand.name} is where students, teachers, and creators come together — from Matric to
+            {brand.name} is where students, mentors, and creators come together — from Matric to
             university, with AI mentorship and live classrooms.
           </p>
 
@@ -135,12 +136,12 @@ function Landing() {
               search={{ mode: "signup" }}
               className="press inline-flex items-center justify-center rounded-full border border-border bg-card px-7 py-3 text-sm font-medium text-foreground transition hover:bg-secondary"
             >
-              Create an account for CreaClass
+              Create an account for Classroom
             </Link>
           </div>
           <p className="mt-4 max-w-xl text-sm text-muted-foreground">
-            CreaMentor, CreaReach and CreaMind are open to everyone. An account is only needed for
-            CreaClass.
+            AI Mentor, CreaLab and the Extras are open to everyone. An account is needed for
+            Classroom and to post in the Discussion Hub.
           </p>
         </div>
 
@@ -151,7 +152,7 @@ function Landing() {
               What's inside
             </div>
             <h2 className="mt-3 font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-              Four places, one platform
+              Everything in one place
             </h2>
           </div>
 
@@ -172,15 +173,15 @@ function Landing() {
               {[
                 {
                   icon: Bot,
-                  title: "CreaMentor",
+                  title: "AI Mentor",
                   body: "A study helper in English or Urdu for any subject, from Matric to university.",
                   to: "/mentor" as const,
                 },
                 {
                   icon: Users,
-                  title: "CreaClass",
+                  title: "Classroom",
                   body: "Join classes, chat live, submit assignments, take self-grading quizzes and see your analytics.",
-                  to: "/student/dashboard" as const,
+                  to: "/classroom" as const,
                 },
               ].map((f) => (
                 <div key={f.title} className="rounded-2xl border border-border bg-background p-5">
@@ -205,7 +206,8 @@ function Landing() {
                 <h3 className="font-display text-xl text-foreground">CreaLab</h3>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                See how science and computing really work.
+                See how science and computing really work, with about 1,000 interactive simulations
+                from Matric to university.
               </p>
               <Link
                 to="/lab"
@@ -213,83 +215,24 @@ function Landing() {
               >
                 Open CreaLab
               </Link>
-              <ul className="mt-4 space-y-2 text-sm text-foreground">
-                <li className="flex items-center gap-2">
-                  <FlaskConical className="h-4 w-4 shrink-0 text-muted-foreground" /> Virtual Lab:
-                  about 1,000 interactive simulations
-                </li>
-                <li className="flex items-center gap-2">
-                  <MessagesSquare className="h-4 w-4 shrink-0 text-muted-foreground" /> Discussion
-                  Hub for questions and debates
-                </li>
-                <li className="flex items-center gap-2">
-                  <Bot className="h-4 w-4 shrink-0 text-muted-foreground" /> Ask CreaMentor about
-                  any experiment
-                </li>
-              </ul>
             </section>
             <section className="hover-lift animate-fade-up rounded-3xl border border-border bg-card p-6 shadow-sm">
               <div className="flex items-center gap-3">
-                <Compass className="h-6 w-6 text-[var(--color-ember)]" />
-                <h3 className="font-display text-xl text-foreground">CreaReach</h3>
+                <MessagesSquare className="h-6 w-6 text-[var(--color-ember)]" />
+                <h3 className="font-display text-xl text-foreground">Discussion Hub</h3>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Learn for free, then find what comes next.
+                Ask questions, debate with evidence and attach a simulation. Mentors verify good
+                answers and the community endorses the best ones.
               </p>
               <Link
-                to="/outreach"
-                search={{ tab: "opportunities", q: "" }}
+                to="/lab/discussion"
                 className="mt-4 inline-flex text-sm font-medium text-[var(--color-ember)] underline-offset-4 hover:underline"
               >
-                Explore CreaReach
+                Open Discussion Hub
               </Link>
-              <ul className="mt-4 space-y-2 text-sm text-foreground">
-                <li className="flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-muted-foreground" /> Academy: free pathways for
-                  Matric, FSc, MDCAT, ECAT, CSS and university
-                </li>
-                <li className="flex items-center gap-2">
-                  <Compass className="h-4 w-4 text-muted-foreground" /> Opportunities: scholarships,
-                  universities and programs
-                </li>
-                <li className="flex items-center gap-2">
-                  <Trophy className="h-4 w-4 text-muted-foreground" /> Contests and competitions
-                </li>
-                <li className="flex items-center gap-2">
-                  <MessagesSquare className="h-4 w-4 text-muted-foreground" /> Learning communities
-                </li>
-              </ul>
             </section>
-            <section className="hover-lift animate-fade-up rounded-3xl border border-border bg-card p-6 shadow-sm">
-              <div className="flex items-center gap-3">
-                <Flower2 className="h-6 w-6 text-[var(--color-ember)]" />
-                <h3 className="font-display text-xl text-foreground">CreaMind</h3>
-              </div>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                Slow down, reflect and keep your mind sharp.
-              </p>
-              <Link
-                to="/mind-garden"
-                search={{ tab: "journal" }}
-                className="mt-4 inline-flex text-sm font-medium text-[var(--color-ember)] underline-offset-4 hover:underline"
-              >
-                Open CreaMind
-              </Link>
-              <ul className="mt-4 space-y-2 text-sm text-foreground">
-                <li className="flex items-center gap-2">
-                  <NotebookPen className="h-4 w-4 text-muted-foreground" /> Daily journal with mood
-                  tracking and a real streak
-                </li>
-                <li className="flex items-center gap-2">
-                  <Gamepad2 className="h-4 w-4 text-muted-foreground" /> Memory game for a quick
-                  brain break
-                </li>
-                <li className="flex items-center gap-2">
-                  <LineChart className="h-4 w-4 text-muted-foreground" /> Build a steady learning
-                  habit
-                </li>
-              </ul>
-            </section>
+            <ExtrasBox />
           </div>
         </div>
       </section>

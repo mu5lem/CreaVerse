@@ -122,7 +122,7 @@ function AdminDashboard() {
           {[
             { label: "Total Users", value: rows.length, icon: Users },
             {
-              label: "Teachers",
+              label: "Mentors",
               value: rows.filter((r) => r.role === "teacher").length,
               icon: School,
             },
@@ -217,13 +217,12 @@ function AdminDashboard() {
           </div>
         </div>
 
-        <TeacherRequestsSection />
-        <InviteCodesSection />
+        <MentorApplicationsSection />
 
         <section id="my-classes" className="scroll-mt-32">
           <h2 className="mt-10 font-display text-xl text-foreground">My Classes</h2>
           <p className="mt-2 text-sm text-muted-foreground">
-            CreaClass activity across your teachers.
+            Classroom activity across your mentors.
           </p>
           <TeacherActivitySection />
         </section>
@@ -262,34 +261,29 @@ function AdminDashboard() {
   );
 }
 
-interface InviteCode {
+interface MentorApp {
   id: string;
-  code: string;
-  role: string;
-  max_uses: number;
-  uses: number;
-  expires_at: string | null;
-  active: boolean;
+  user_id: string;
+  subject: string;
+  visibility: string;
+  answers: { q: string; a: string }[];
+  status: string;
+  review_note: string | null;
+  created_at: string;
+  name: string;
 }
 
-function TeacherRequestsSection() {
-  const [reqs, setReqs] = useState<
-    {
-      id: string;
-      user_id: string;
-      school_name: string | null;
-      status: string;
-      created_at: string;
-      name: string;
-    }[]
-  >([]);
+function MentorApplicationsSection() {
+  const [apps, setApps] = useState<MentorApp[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     const { data, error } = await supabase
-      .from("teacher_requests")
-      .select("id, user_id, school_name, status, created_at")
-      .order("created_at", { ascending: false });
+      .from("mentor_applications")
+      .select("id, user_id, subject, visibility, answers, status, review_note, created_at")
+      .order("created_at", { ascending: false })
+      .limit(50);
     if (error) return toast.error(error.message);
     const ids = [...new Set((data ?? []).map((r) => r.user_id))];
     const names = new Map<string, string>();
@@ -298,76 +292,90 @@ function TeacherRequestsSection() {
         .from("profiles")
         .select("id, full_name, username, email")
         .in("id", ids);
-      (profs ?? []).forEach((p) => names.set(p.id, p.full_name || p.username || p.email));
+      (profs ?? []).forEach((p) => names.set(p.id, p.username || p.full_name || p.email));
     }
-    setReqs((data ?? []).map((r) => ({ ...r, name: names.get(r.user_id) ?? "Unknown user" })));
+    setApps(
+      (data ?? []).map((r) => ({
+        ...r,
+        answers: Array.isArray(r.answers) ? (r.answers as { q: string; a: string }[]) : [],
+        name: names.get(r.user_id) ?? "Unknown user",
+      })),
+    );
   }, []);
 
   useEffect(() => {
     load();
   }, [load]);
 
-  const decide = async (id: string, userId: string, approve: boolean) => {
+  const decide = async (id: string, approve: boolean) => {
     setBusy(id);
-    try {
-      if (approve) {
-        const { error } = await supabase.rpc("admin_set_user_status", {
-          target_user_id: userId,
-          new_role: "teacher",
-          new_is_suspended: false,
-        });
-        if (error) throw error;
-      }
-      const { error } = await supabase
-        .from("teacher_requests")
-        .update({ status: approve ? "approved" : "denied" })
-        .eq("id", id);
-      if (error) throw error;
-      toast.success(approve ? "Approved — user is now a teacher" : "Request denied");
-      await load();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Action failed");
-    } finally {
-      setBusy(null);
-    }
+    const { data, error } = await supabase.rpc("review_mentor_application", {
+      _id: id,
+      _approve: approve,
+      _note: notes[id]?.trim() || undefined,
+    });
+    setBusy(null);
+    if (error) return toast.error(error.message);
+    const res = data as { workspace_code?: string } | null;
+    toast.success(
+      approve ? `Approved. Workspace code: ${res?.workspace_code ?? ""}` : "Request declined",
+    );
+    await load();
   };
 
   return (
     <section className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-sm">
       <h2 className="flex items-center gap-2 font-display text-xl text-foreground">
-        <GraduationCap className="h-5 w-5" /> Teacher Requests
+        <GraduationCap className="h-5 w-5" /> Mentor requests
       </h2>
-      {reqs.length === 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground">No teacher requests yet.</p>
+      {apps.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">No mentor requests yet.</p>
       ) : (
         <ul className="mt-4 divide-y divide-border">
-          {reqs.map((r) => (
-            <li
-              key={r.id}
-              className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm"
-            >
-              <div>
-                <div className="font-medium text-foreground">{r.name}</div>
-                <div className="text-xs text-muted-foreground">
-                  {r.school_name || "No school given"} ·{" "}
-                  {new Date(r.created_at).toLocaleDateString()} · {r.status}
+          {apps.map((r) => (
+            <li key={r.id} className="space-y-3 py-4 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div className="font-medium text-foreground">
+                    {r.name} · {r.subject}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    {r.visibility === "public" ? "Public mentor" : "Private mentor"} ·{" "}
+                    {new Date(r.created_at).toLocaleDateString()} · {r.status}
+                    {r.review_note ? ` · ${r.review_note}` : ""}
+                  </div>
                 </div>
               </div>
+              <dl className="space-y-2 rounded-lg bg-secondary/40 p-3">
+                {r.answers.map((qa, i) => (
+                  <div key={i}>
+                    <dt className="text-xs font-medium text-muted-foreground">{qa.q}</dt>
+                    <dd className="text-foreground">{qa.a}</dd>
+                  </div>
+                ))}
+              </dl>
               {r.status === "pending" && (
-                <div className="flex gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={notes[r.id] ?? ""}
+                    onChange={(e) => setNotes((n) => ({ ...n, [r.id]: e.target.value }))}
+                    maxLength={300}
+                    placeholder="Optional note to the applicant"
+                    className="min-w-[200px] flex-1 rounded-md border border-border bg-background px-3 py-1.5 text-xs"
+                  />
                   <button
                     disabled={busy === r.id}
-                    onClick={() => decide(r.id, r.user_id, true)}
+                    onClick={() => decide(r.id, true)}
                     className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground disabled:opacity-60"
                   >
                     Approve
                   </button>
                   <button
                     disabled={busy === r.id}
-                    onClick={() => decide(r.id, r.user_id, false)}
+                    onClick={() => decide(r.id, false)}
                     className="rounded-md border border-border px-3 py-1.5 text-xs font-medium text-foreground disabled:opacity-60"
                   >
-                    Deny
+                    Decline
                   </button>
                 </div>
               )}
@@ -376,220 +384,6 @@ function TeacherRequestsSection() {
         </ul>
       )}
     </section>
-  );
-}
-
-function InviteCodesSection() {
-  const [codes, setCodes] = useState<InviteCode[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [code, setCode] = useState("");
-  const [maxUses, setMaxUses] = useState(10);
-  const [expiresInDays, setExpiresInDays] = useState<number | "">(30);
-  const [creating, setCreating] = useState(false);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    const { data, error } = await supabase
-      .from("invite_codes")
-      .select("id, code, role, max_uses, uses, expires_at, active")
-      .order("created_at", { ascending: false });
-    if (error) toast.error(error.message);
-    else setCodes((data ?? []) as InviteCode[]);
-    setLoading(false);
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const generateCode = () => {
-    const rand = Math.random().toString(36).slice(2, 7).toUpperCase();
-    setCode(`TEACH-${rand}`);
-  };
-
-  const create = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (creating) return;
-    const trimmed = code.trim().toUpperCase();
-    if (!trimmed) return toast.error("Enter or generate a code");
-    if (maxUses < 1) return toast.error("Use limit must be at least 1");
-    setCreating(true);
-    try {
-      const { data: userData } = await supabase.auth.getUser();
-      const uid = userData.user?.id;
-      if (!uid) throw new Error("Not authenticated");
-      const expires_at =
-        expiresInDays === "" || expiresInDays <= 0
-          ? null
-          : new Date(Date.now() + Number(expiresInDays) * 86400000).toISOString();
-      const { error } = await supabase.from("invite_codes").insert({
-        code: trimmed,
-        role: "teacher",
-        max_uses: maxUses,
-        expires_at,
-        active: true,
-        created_by: uid,
-      });
-      if (error) throw error;
-      toast.success("Invite code created");
-      setCode("");
-      await load();
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to create code");
-    } finally {
-      setCreating(false);
-    }
-  };
-
-  const toggleActive = async (c: InviteCode) => {
-    const { error } = await supabase
-      .from("invite_codes")
-      .update({ active: !c.active })
-      .eq("id", c.id);
-    if (error) toast.error(error.message);
-    else await load();
-  };
-
-  const confirm = useConfirm();
-  const remove = async (c: InviteCode) => {
-    const ok = await confirm({
-      title: "Delete invite code?",
-      description: `Delete code ${c.code}? This cannot be undone.`,
-      confirmText: "Delete",
-      destructive: true,
-    });
-    if (!ok) return;
-    const { error } = await supabase.from("invite_codes").delete().eq("id", c.id);
-    if (error) toast.error(error.message);
-    else await load();
-  };
-
-  return (
-    <div className="mt-10">
-      <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
-        <Ticket className="h-4 w-4 text-[var(--color-ember)]" />
-        <span className="font-medium text-foreground">Teacher Invite Codes</span>
-      </div>
-
-      <form
-        onSubmit={create}
-        className="mb-4 grid gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:grid-cols-[1fr_120px_140px_auto]"
-      >
-        <div className="flex gap-2">
-          <input
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="TEACH-XXXXX"
-            className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono"
-          />
-          <button
-            type="button"
-            onClick={generateCode}
-            className="rounded-md border border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary"
-          >
-            Generate
-          </button>
-        </div>
-        <input
-          type="number"
-          min={1}
-          value={maxUses}
-          onChange={(e) => setMaxUses(Number(e.target.value))}
-          placeholder="Use limit"
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-        />
-        <input
-          type="number"
-          min={0}
-          value={expiresInDays}
-          onChange={(e) => setExpiresInDays(e.target.value === "" ? "" : Number(e.target.value))}
-          placeholder="Expires in days (blank = never)"
-          className="rounded-md border border-input bg-background px-3 py-2 text-sm"
-        />
-        <button
-          type="submit"
-          disabled={creating}
-          className="inline-flex items-center justify-center gap-1 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
-        >
-          <Plus className="h-4 w-4" /> Create
-        </button>
-      </form>
-
-      <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-[var(--color-parchment)] text-left text-xs uppercase tracking-wider text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3 font-medium">Code</th>
-                <th className="px-4 py-3 font-medium">Uses</th>
-                <th className="px-4 py-3 font-medium">Expires</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 font-medium">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {loading ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
-                    Loading…
-                  </td>
-                </tr>
-              ) : codes.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
-                    No invite codes yet.
-                  </td>
-                </tr>
-              ) : (
-                codes.map((c) => {
-                  const expired = c.expires_at ? new Date(c.expires_at) < new Date() : false;
-                  const exhausted = c.uses >= c.max_uses;
-                  const usable = c.active && !expired && !exhausted;
-                  return (
-                    <tr key={c.id}>
-                      <td className="px-4 py-3 font-mono text-foreground">{c.code}</td>
-                      <td className="px-4 py-3 text-foreground">
-                        {c.uses} / {c.max_uses}
-                      </td>
-                      <td className="px-4 py-3 text-muted-foreground">
-                        {c.expires_at ? new Date(c.expires_at).toLocaleDateString() : "Never"}
-                      </td>
-                      <td className="px-4 py-3">
-                        {usable ? (
-                          <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700">
-                            Active
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-muted-foreground">
-                            {!c.active ? "Disabled" : expired ? "Expired" : "Exhausted"}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => toggleActive(c)}
-                            className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium hover:bg-secondary"
-                          >
-                            {c.active ? "Disable" : "Enable"}
-                          </button>
-                          <button
-                            onClick={() => remove(c)}
-                            className="inline-flex items-center gap-1 rounded-full border border-destructive/30 bg-background px-3 py-1 text-xs font-medium text-destructive hover:bg-destructive/10"
-                          >
-                            <Trash2 className="h-3 w-3" /> Delete
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
   );
 }
 
@@ -687,7 +481,7 @@ function TeacherActivitySection() {
     <div className="mt-10">
       <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
         <Activity className="h-4 w-4 text-[var(--color-ember)]" />
-        <span className="font-medium text-foreground">Teacher Activity</span>
+        <span className="font-medium text-foreground">Mentor activity</span>
         <span className="text-xs">— aggregated from classes, assignments, and chat</span>
       </div>
       <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -695,7 +489,7 @@ function TeacherActivitySection() {
           <table className="w-full text-sm">
             <thead className="bg-[var(--color-parchment)] text-left text-xs uppercase tracking-wider text-muted-foreground">
               <tr>
-                <th className="px-4 py-3 font-medium">Teacher</th>
+                <th className="px-4 py-3 font-medium">Mentor</th>
                 <th className="px-4 py-3 font-medium">Classes</th>
                 <th className="px-4 py-3 font-medium">Assignments</th>
                 <th className="px-4 py-3 font-medium">Students</th>
@@ -712,7 +506,7 @@ function TeacherActivitySection() {
               ) : rows.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-6 text-center text-muted-foreground">
-                    No teachers yet.
+                    No mentors yet.
                   </td>
                 </tr>
               ) : (

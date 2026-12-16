@@ -59,13 +59,13 @@ export const Route = createFileRoute("/mentor")({
   }),
   head: () => ({
     meta: [
-      { title: "CreaMentor — Personalized Study Help | CreaVerse" },
+      { title: "AI Mentor — Personalized Study Help | CreaVerse" },
       {
         name: "description",
         content:
           "Ask an AI mentor for study help across subjects and take practice quizzes tailored to school, college, and university levels.",
       },
-      { property: "og:title", content: "CreaMentor — CreaVerse" },
+      { property: "og:title", content: "AI Mentor — CreaVerse" },
       {
         property: "og:description",
         content: "Personalized AI study help and quizzes for Pakistani and global students.",
@@ -95,7 +95,7 @@ function MentorPage() {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
-        title="CreaMentor"
+        title="AI Mentor"
         role={profile?.role}
         email={profile?.email}
         onSignOut={signOut}
@@ -182,7 +182,7 @@ function AiModeBar() {
         <div className="rounded-xl border border-border bg-card p-4 text-sm">
           <div className="flex flex-wrap items-center gap-3">
             <div className="min-w-0 flex-1">
-              <div className="font-medium text-foreground">Get your offline CreaMentor</div>
+              <div className="font-medium text-foreground">Get your offline AI Mentor</div>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 One-time download of {sizeMB} MB ({modeLabel}, chosen for this device) — best on
                 Wi-Fi. If the connection drops, it resumes where it stopped.{resumeNote} Afterwards
@@ -302,7 +302,7 @@ function MentorChat({
   const [level, setLevel] = useState<Level>("school");
   const greeting: Msg = {
     role: "assistant",
-    text: "Hi! I'm your CreaMentor. Pick a subject, level, and language — then ask me anything.",
+    text: "Hi! I'm your AI Mentor. Pick a subject, level, and language — then ask me anything.",
   };
   const [msgs, setMsgs] = useState<Msg[]>([greeting]);
   const [input, setInput, clearInput] = useDraft("draft:mentor:input");

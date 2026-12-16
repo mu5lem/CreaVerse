@@ -239,6 +239,142 @@ export type Database = {
           },
         ];
       };
+      class_join_requests: {
+        Row: {
+          answers: Json;
+          class_code: string;
+          created_at: string;
+          decided_at: string | null;
+          decided_by: string | null;
+          id: string;
+          status: string;
+          student_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answers?: Json;
+          class_code: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          status?: string;
+          student_id: string;
+        };
+        Update: {
+          answers?: Json;
+          class_code?: string;
+          created_at?: string;
+          decided_at?: string | null;
+          decided_by?: string | null;
+          id?: string;
+          status?: string;
+          student_id?: string;
+        };
+        Relationships: [];
+      };
+      lab_study_notes: {
+        Row: {
+          created_at: string;
+          discipline: string;
+          id: string;
+          metrics: Json;
+          summary: string;
+          topic_id: string;
+          topic_title: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          discipline: string;
+          id?: string;
+          metrics?: Json;
+          summary: string;
+          topic_id: string;
+          topic_title: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          discipline?: string;
+          id?: string;
+          metrics?: Json;
+          summary?: string;
+          topic_id?: string;
+          topic_title?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      mentor_applications: {
+        Row: {
+          answers: Json;
+          created_at: string;
+          id: string;
+          review_note: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: string;
+          subject: string;
+          user_id: string;
+          visibility: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          answers: Json;
+          created_at?: string;
+          id?: string;
+          review_note?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          subject: string;
+          user_id: string;
+          visibility: string;
+        };
+        Update: {
+          answers?: Json;
+          created_at?: string;
+          id?: string;
+          review_note?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: string;
+          subject?: string;
+          user_id?: string;
+          visibility?: string;
+        };
+        Relationships: [];
+      };
+      mentor_workspaces: {
+        Row: {
+          created_at: string;
+          join_questions: Json;
+          subject: string;
+          user_id: string;
+          visibility: string;
+          workspace_code: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          join_questions?: Json;
+          subject: string;
+          user_id: string;
+          visibility: string;
+          workspace_code: string;
+        };
+        Update: {
+          created_at?: string;
+          join_questions?: Json;
+          subject?: string;
+          user_id?: string;
+          visibility?: string;
+          workspace_code?: string;
+        };
+        Relationships: [];
+      };
       direct_messages: {
         Row: {
           class_code: string;
@@ -967,6 +1103,41 @@ export type Database = {
       };
       user_deactivate_account: {
         Args: Record<PropertyKey, never>;
+        Returns: Json;
+      };
+      apply_to_be_mentor: {
+        Args: { _answers: Json; _subject: string; _visibility: string };
+        Returns: Json;
+      };
+      decide_join_request: {
+        Args: { _approve: boolean; _id: string };
+        Returns: Json;
+      };
+      discussion_reputation: {
+        Args: { _ids: string[] };
+        Returns: { author_id: string; points: number }[];
+      };
+      request_to_join: {
+        Args: { _answers: Json; _code: string };
+        Returns: Json;
+      };
+      review_mentor_application: {
+        Args: { _approve: boolean; _id: string; _note?: string };
+        Returns: Json;
+      };
+      search_mentors: {
+        Args: { _q: string };
+        Returns: {
+          workspace_code: string;
+          mentor_name: string;
+          subject: string;
+          visibility: string;
+          join_questions: Json;
+          student_count: number;
+        }[];
+      };
+      update_mentor_workspace: {
+        Args: { _questions: Json; _subject: string; _visibility: string };
         Returns: Json;
       };
       verify_discussion_reply: {

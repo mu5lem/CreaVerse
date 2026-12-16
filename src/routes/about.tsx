@@ -115,7 +115,7 @@ function AboutPage() {
             private tutor can still ask "why?" at midnight and get a patient answer. We curate{" "}
             <strong>free courses and learning paths</strong> from the best open sources — because a
             village student deserves to understand, not just memorize. We build a{" "}
-            <strong>teacher studio</strong>
+            <strong>mentor studio</strong>
             where a single motivated ustaad in Layyah can run a class as professionally as any
             institute in Lahore, and a <strong>class chat</strong>
             so students never learn alone.
@@ -129,12 +129,12 @@ function AboutPage() {
             that ignores your language and your history is not education — it is exile.
           </p>
           <p>
-            To keep it simple, {brand.name} is organised into four groups:
-            <strong> CreaSchool</strong> (the CreaMentor and your CreaClass),{" "}
-            <strong>CreaLab</strong> (about 1,000 interactive simulations and a Discussion Hub),{" "}
-            <strong>CreaReach</strong> (the Academy of free pathways, plus opportunities, contests
-            and learning communities) and <strong>CreaMind</strong>
-            (a private journal and a memory game for a calmer, steadier mind).
+            To keep it simple, {brand.name} is organised into a few simple parts:
+            <strong> CreaSchool</strong> (the AI Mentor and your Classroom),{" "}
+            <strong>CreaLab</strong> (about 1,000 interactive simulations and a Discussion Hub), and
+            an <strong>Extras</strong> box with <strong>CreaMind</strong> (a private journal and a
+            memory game), the <strong>Academy</strong> of free pathways, and{" "}
+            <strong>Outreach</strong> (opportunities, contests and learning communities).
           </p>
           <p>
             Our promise is simple: as long as a child has a phone and a spark of curiosity,{" "}

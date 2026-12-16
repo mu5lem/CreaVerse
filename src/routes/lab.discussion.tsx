@@ -14,7 +14,7 @@ export const Route = createFileRoute("/lab/discussion")({
       {
         name: "description",
         content:
-          "Ask science and computing questions, debate with evidence, and attach simulations. Teachers can mark answers as verified.",
+          "Ask science and computing questions, debate with evidence, and attach simulations. Mentors can mark answers as verified and the community endorses the best ones.",
       },
       { property: "og:title", content: "Discussion Hub — CreaLab — CreaVerse" },
       { property: "og:url", content: `${brand.siteUrl}/lab/discussion` },
@@ -43,6 +43,7 @@ function DiscussionPage() {
       id: user.id,
       displayName: profile?.username || profile?.full_name || "Student",
       role: role === "teacher" || role === "admin" ? "mentor" : "student",
+      isAdmin: role === "admin",
       levelBadge: "Matric / High School",
     };
   }, [user, profile]);

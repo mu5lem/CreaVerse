@@ -12,6 +12,8 @@ export interface DiscussionUser {
   displayName: string;
   role: UserRole;
   levelBadge: EducationLevel;
+  /** Admins can delete any post and see report counts. */
+  isAdmin?: boolean;
 }
 
 export type ThreadKind = "debate" | "question";
@@ -78,6 +80,8 @@ export interface DiscussionThread {
 export interface ThreadDetail {
   thread: DiscussionThread;
   replies: DiscussionReply[];
+  /** Reputation points per author id (upvotes earned, plus mentor verifications). */
+  reputation?: Record<string, number>;
 }
 
 export type ThreadSortOrder = "top" | "debated" | "newest" | "verified";

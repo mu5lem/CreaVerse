@@ -1,24 +1,21 @@
 import { Link } from "@tanstack/react-router";
 import {
   Bot,
-  BookOpen,
   GraduationCap,
   Compass,
   Flower2,
   FlaskConical,
+  MessagesSquare,
+  Library,
   ArrowUpRight,
+  Sparkles,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
-export function GroupNav({ role }: { role: string }) {
-  const dashboard =
-    role === "teacher"
-      ? "/teacher/dashboard"
-      : role === "admin"
-        ? "/admin/dashboard"
-        : "/student/dashboard";
+/** Main features: CreaSchool, CreaLab and the Discussion Hub, plus a small Extras box. */
+export function GroupNav(_props: { role?: string }) {
   return (
-    <nav aria-label="Learning groups" className="mb-10 grid gap-4 lg:grid-cols-5">
+    <nav aria-label="Main features" className="mb-10 grid gap-4 lg:grid-cols-5">
       <section className="min-w-0 rounded-lg border border-border bg-card p-5 lg:col-span-2 sm:p-6">
         <GraduationCap className="mb-4 h-7 w-7 text-ember" />
         <h2 className="break-words font-display text-2xl text-foreground">CreaSchool</h2>
@@ -26,13 +23,13 @@ export function GroupNav({ role }: { role: string }) {
           <Button asChild variant="outline">
             <Link to="/mentor">
               <Bot />
-              CreaMentor
+              AI Mentor
             </Link>
           </Button>
           <Button asChild variant="outline">
-            <Link to={dashboard} hash="my-classes">
+            <Link to="/classroom">
               <GraduationCap />
-              CreaClass
+              Classroom
             </Link>
           </Button>
         </div>
@@ -46,34 +43,53 @@ export function GroupNav({ role }: { role: string }) {
           CreaLab
           <ArrowUpRight className="h-4 w-4 shrink-0" />
         </h2>
-        <p className="mt-3 text-sm text-muted-foreground">Virtual Lab · Discussion Hub</p>
+        <p className="mt-3 text-sm text-muted-foreground">About 1,000 interactive simulations</p>
       </Link>
       <Link
-        to="/outreach"
-        search={{ tab: "opportunities", q: "" }}
-        className="group min-w-0 rounded-lg border border-border bg-secondary/50 p-5 transition-colors hover:bg-secondary sm:p-6"
+        to="/lab/discussion"
+        className="group min-w-0 rounded-lg border border-border bg-card p-5 transition-colors hover:bg-secondary sm:p-6"
       >
-        <Compass className="mb-4 h-7 w-7 text-foreground" />
+        <MessagesSquare className="mb-4 h-7 w-7 text-ember" />
         <h2 className="flex items-center justify-between gap-2 font-display text-xl text-foreground">
-          CreaReach
+          Discussion Hub
           <ArrowUpRight className="h-4 w-4 shrink-0" />
         </h2>
-        <p className="mt-3 text-sm text-muted-foreground">
-          Academy · Opportunities · Contests · Community
-        </p>
+        <p className="mt-3 text-sm text-muted-foreground">Questions and debates</p>
       </Link>
-      <Link
-        to="/mind-garden"
-        search={{ tab: "journal" }}
-        className="group min-w-0 rounded-lg border border-border bg-accent/10 p-5 transition-colors hover:bg-accent/20 sm:p-6"
-      >
-        <Flower2 className="mb-4 h-7 w-7 text-ember" />
-        <h2 className="flex items-center justify-between gap-2 font-display text-xl text-foreground">
-          CreaMind
-          <ArrowUpRight className="h-4 w-4 shrink-0" />
-        </h2>
-        <p className="mt-3 text-sm text-muted-foreground">Journal · Memory Game</p>
-      </Link>
+      <ExtrasBox />
     </nav>
+  );
+}
+
+/** Small box that holds the less-used features. */
+export function ExtrasBox() {
+  const row =
+    "flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-foreground transition-colors hover:bg-secondary";
+  return (
+    <section
+      aria-label="Extras"
+      className="min-w-0 rounded-lg border border-dashed border-border bg-secondary/40 p-4"
+    >
+      <h2 className="mb-2 flex items-center gap-2 font-display text-base text-foreground">
+        <Sparkles className="h-4 w-4 text-ember" /> Extras
+      </h2>
+      <ul className="space-y-0.5">
+        <li>
+          <Link to="/mind-garden" search={{ tab: "journal" }} className={row}>
+            <Flower2 className="h-4 w-4 text-muted-foreground" /> CreaMind
+          </Link>
+        </li>
+        <li>
+          <Link to="/academy" className={row}>
+            <Library className="h-4 w-4 text-muted-foreground" /> Academy
+          </Link>
+        </li>
+        <li>
+          <Link to="/outreach" search={{ tab: "opportunities", q: "" }} className={row}>
+            <Compass className="h-4 w-4 text-muted-foreground" /> Outreach
+          </Link>
+        </li>
+      </ul>
+    </section>
   );
 }

@@ -10,6 +10,7 @@ import type { Subject } from "@/lib/mentor-data";
 import { StudyNotesDrawer } from "@/lab/components/StudyNotesDrawer";
 import {
   clearObservations,
+  syncNotesForUser,
   deleteObservation,
   stashDiscussHandoff,
   useObservations,
@@ -60,12 +61,17 @@ function mentorPrompt(p: CreaLabAiContextPayload): string {
 }
 
 function LabLayout() {
-  const { profile, signOut } = useAuth();
+  const { profile, signOut, user } = useAuth();
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const active = path.startsWith("/lab/discussion") ? "discussion" : "lab";
   const notes = useObservations();
   const [notesOpen, setNotesOpen] = useState(false);
+
+  const uid = user?.id ?? null;
+  useEffect(() => {
+    void syncNotesForUser(uid);
+  }, [uid]);
 
   // Simulation → Discussion Hub: carry the snapshot over and open the composer there.
   useEffect(() => {
@@ -76,7 +82,7 @@ function LabLayout() {
       navigate({ to: "/lab/discussion" });
       window.scrollTo({ top: 0 });
     };
-    // Simulation → CreaMentor: prefill the question box (never sent automatically).
+    // Simulation → AI Mentor: prefill the question box (never sent automatically).
     const onAi = (e: Event) => {
       const p = (e as CustomEvent<CreaLabAiContextPayload>).detail;
       if (!p?.topicId) return;

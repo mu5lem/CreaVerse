@@ -25,7 +25,7 @@
   ],
   "shortcuts": [
     {
-      "name": "CreaMentor",
+      "name": "AI Mentor",
       "url": "/mentor",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
