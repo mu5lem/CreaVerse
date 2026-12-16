@@ -19,6 +19,7 @@ import { ConfirmProvider } from "../components/ConfirmDialog";
 import { initPwa } from "../lib/pwa";
 import "@fontsource-variable/noto-nastaliq-urdu";
 import { FooterLinks } from "../components/FooterLinks";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 
 function NotFoundComponent() {
   return (
@@ -200,6 +201,7 @@ function RootComponent() {
             <FooterLinks />
           </div>
           <Toaster position="top-right" richColors />
+          <SpeedInsights />
         </ConfirmProvider>
       </AuthProvider>
     </QueryClientProvider>
