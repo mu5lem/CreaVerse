@@ -82,8 +82,10 @@ function AuthPage() {
     navigate({ to: profile.onboarded === false ? "/welcome" : roleHome[profile.role] });
   }, [authLoading, user, profile, navigate]);
 
-  const fail = (err: unknown, fallback: string) =>
-    toast.error(err instanceof Error && err.message ? err.message : fallback);
+  const fail = (err: unknown, fallback: string) => {
+    const msg = err instanceof Error ? err.message.trim() : "";
+    toast.error(msg && !msg.startsWith("{") ? msg : fallback);
+  };
 
   const sendSignupCode = async () => {
     const { error } = await supabase.auth.resend({ type: "signup", email: email.trim() });
@@ -205,7 +207,7 @@ function AuthPage() {
       else if (isSignup) await handleSignup();
       else await handleSignin();
     } catch (err) {
-      fail(err, "Something went wrong. Please try again.");
+      fail(err, "We couldn't complete that right now. Please try again in a few minutes.");
     } finally {
       setSubmitting(false);
     }
