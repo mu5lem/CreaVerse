@@ -924,6 +924,7 @@ export type Database = {
           school: string | null;
           theme_preference: string;
           username: string | null;
+          onboarded: boolean;
         };
         ComputedFields: never;
         Insert: {
@@ -945,6 +946,7 @@ export type Database = {
           school?: string | null;
           theme_preference?: string;
           username?: string | null;
+          onboarded?: boolean;
         };
         Update: {
           created_at?: string;
@@ -965,6 +967,7 @@ export type Database = {
           school?: string | null;
           theme_preference?: string;
           username?: string | null;
+          onboarded?: boolean;
         };
         Relationships: [];
       };
@@ -1104,6 +1107,14 @@ export type Database = {
       user_deactivate_account: {
         Args: Record<PropertyKey, never>;
         Returns: Json;
+      };
+      complete_profile: {
+        Args: { _full_name: string; _school?: string; _username: string };
+        Returns: undefined;
+      };
+      username_available: {
+        Args: { _u: string };
+        Returns: boolean;
       };
       apply_to_be_mentor: {
         Args: { _answers: Json; _subject: string; _visibility: string };

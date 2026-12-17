@@ -41,7 +41,7 @@ function PrivacyPage() {
       </div>
       <main className="prose mx-auto max-w-3xl px-6 pb-16 text-foreground">
         <h1 className="font-display text-4xl font-semibold tracking-tight">Privacy Policy</h1>
-        <p className="text-sm text-muted-foreground">Last updated: July 22, 2026</p>
+        <p className="text-sm text-muted-foreground">Last updated: December 17, 2026</p>
 
         <h2 className="mt-8 font-display text-2xl">1. Who we are</h2>
         <p>
@@ -52,8 +52,9 @@ function PrivacyPage() {
         <h2 className="mt-6 font-display text-2xl">2. Data we collect</h2>
         <ul className="list-disc pl-6">
           <li>
-            <strong>Account data:</strong> username, full name, gender, and (optionally) your
-            school/college.
+            <strong>Account data:</strong> email address, username, full name, and (optionally) your
+            school/college. Passwords are stored only as secure hashes by our authentication
+            provider.
           </li>
           <li>
             <strong>Learning data:</strong> classes you join, assignments and submissions, mentor
@@ -64,6 +65,28 @@ function PrivacyPage() {
             keep the service reliable.
           </li>
         </ul>
+
+        <h2 className="mt-6 font-display text-2xl">Sign in with Google</h2>
+        <p>
+          {brand.name} uses Google OAuth ("Sign in with Google") for user authentication. When you
+          sign in with Google, we only access and store your basic Google profile information —
+          specifically your name, email address and profile picture — solely to create and manage
+          your {brand.name} account. We never receive your Google password, and we do not request
+          access to your Gmail, Drive, Calendar, contacts or any other Google data. We do not sell,
+          rent or share your Google user data with third parties, and we do not use it for
+          advertising. {brand.name}'s use and transfer of information received from Google APIs
+          adheres to the{" "}
+          <a
+            href="https://developers.google.com/terms/api-services-user-data-policy"
+            className="underline"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Google API Services User Data Policy
+          </a>
+          , including the Limited Use requirements. You can delete your account at any time from
+          Settings, or revoke {brand.name}'s access from your Google Account permissions page.
+        </p>
 
         <h2 className="mt-6 font-display text-2xl">3. How we use it</h2>
         <ul className="list-disc pl-6">

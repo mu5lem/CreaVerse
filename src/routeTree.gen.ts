@@ -29,6 +29,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as TermsRouteImport } from './routes/terms'
+import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AdminDashboardRouteImport } from './routes/admin.dashboard'
 import { Route as LabIndexRouteImport } from './routes/lab.index'
 import { Route as LabDiscussionRouteImport } from './routes/lab.discussion'
@@ -138,6 +139,11 @@ const TermsRoute = TermsRouteImport.update({
   path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WelcomeRoute = WelcomeRouteImport.update({
+  id: '/welcome',
+  path: '/welcome',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AdminDashboardRoute = AdminDashboardRouteImport.update({
   id: '/admin/dashboard',
   path: '/admin/dashboard',
@@ -202,6 +208,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/welcome': typeof WelcomeRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/lab/discussion': typeof LabDiscussionRoute
   '/student/dashboard': typeof StudentDashboardRoute
@@ -231,6 +238,7 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/welcome': typeof WelcomeRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/lab/discussion': typeof LabDiscussionRoute
   '/student/dashboard': typeof StudentDashboardRoute
@@ -262,6 +270,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/terms': typeof TermsRoute
+  '/welcome': typeof WelcomeRoute
   '/admin/dashboard': typeof AdminDashboardRoute
   '/lab/discussion': typeof LabDiscussionRoute
   '/student/dashboard': typeof StudentDashboardRoute
@@ -294,6 +303,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sitemap.xml'
     | '/terms'
+    | '/welcome'
     | '/admin/dashboard'
     | '/lab/discussion'
     | '/student/dashboard'
@@ -323,6 +333,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sitemap.xml'
     | '/terms'
+    | '/welcome'
     | '/admin/dashboard'
     | '/lab/discussion'
     | '/student/dashboard'
@@ -353,6 +364,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/sitemap.xml'
     | '/terms'
+    | '/welcome'
     | '/admin/dashboard'
     | '/lab/discussion'
     | '/student/dashboard'
@@ -384,6 +396,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   TermsRoute: typeof TermsRoute
+  WelcomeRoute: typeof WelcomeRoute
   AdminDashboardRoute: typeof AdminDashboardRoute
   StudentDashboardRoute: typeof StudentDashboardRoute
   MentorStudioIndexRoute: typeof MentorStudioIndexRoute
@@ -534,6 +547,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/welcome': {
+      id: '/welcome'
+      path: '/welcome'
+      fullPath: '/welcome'
+      preLoaderRoute: typeof WelcomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/admin/dashboard': {
       id: '/admin/dashboard'
       path: '/admin/dashboard'
@@ -626,6 +646,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   TermsRoute: TermsRoute,
+  WelcomeRoute: WelcomeRoute,
   AdminDashboardRoute: AdminDashboardRoute,
   StudentDashboardRoute: StudentDashboardRoute,
   MentorStudioIndexRoute: MentorStudioIndexRoute,

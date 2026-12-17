@@ -11,4 +11,4 @@ CreaVerse helps learners from Matric and FSc through university and competitive 
 - [FAQ](/faq): Common questions about classes, teachers, privacy and the AI Mentor.
 - [Contact](/contact): How to reach the team.
 
-AI Mentor, CreaLab simulations and the Extras (CreaMind, Academy, Outreach) are available without signing in; posting, replying and voting in the CreaLab Discussion Hub needs an account. Guest Academy progress and journal entries are stored on the current device. Classroom access requires an account; accounts use a username and password, with no email needed.
+AI Mentor, CreaLab simulations and the Extras (CreaMind, Academy, Outreach) are available without signing in; posting, replying and voting in the CreaLab Discussion Hub needs an account. Guest Academy progress and journal entries are stored on the current device. Classroom access requires an account; accounts use email + a one-time verification code, or Google sign-in.

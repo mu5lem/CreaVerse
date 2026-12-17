@@ -39,7 +39,7 @@ It is built to run on a low-end Android phone with a bad signal, and it is built
 
 FAQ, Contact, Privacy and Terms are small links at the bottom of every page.
 
-AI Mentor, CreaLab and the Extras (CreaMind, Academy, Outreach) are open without signing in. Guest Academy progress and journal entries stay on the current device; an account is needed for Classroom and account-synced features. Accounts use a username and password (no email needed), with mentor onboarding by an admin-approved request (each mentor gets a unique workspace code; public or private). Built for Pakistan first, the world next .
+AI Mentor, CreaLab and the Extras (CreaMind, Academy, Outreach) are open without signing in. Guest Academy progress and journal entries stay on the current device; an account is needed for Classroom and account-synced features. Accounts use email + password with a one-time email code (OTP), or Google sign-in; usernames are chosen at sign-up, with mentor onboarding by an admin-approved request (each mentor gets a unique workspace code; public or private). Built for Pakistan first, the world next .
 
 ---
 
@@ -94,7 +94,7 @@ bun run dev            # http://localhost:8080
 
 1. Create a Supabase project and copy its URL and publishable (anon) key into `.env`.
 2. Apply the SQL in `supabase/migrations/` in order (e.g. `supabase db push` with the Supabase CLI).
-3. In **Authentication → Providers → Email**, keep email sign-in enabled and **turn off "Confirm email"**. Accounts use an internal address like `username@users.creaverse.local`, so no email is ever sent.
+3. In **Authentication → Providers → Email**, keep email sign-in enabled and **turn ON "Confirm email"** and put `{{ .Token }}` in the Confirm-signup and Reset-password email templates so users receive a one-time code. Configure a custom SMTP provider (Supabase's built-in mailer is heavily rate limited). Enable Google under Providers and add your site URL + `/auth` to the redirect URLs.
 4. Create a private storage bucket named `classroom-files`.
 5. Make yourself admin: `insert into admin_users(user_id) values ('<your-user-id>'); update profiles set role='admin' where id='<your-user-id>';`
 6. Optional: add `GEMINI_API_KEY` (Google AI Studio) under Supabase Dashboard → Edge Functions → Secrets (function `ai-mentor`, deployed from `supabase/functions/ai-mentor`) to turn on the **Online** AI Mentor (guests included, with per-person daily limits). Without it the Mentor runs on-device only. Never expose the key with a `VITE_` prefix.

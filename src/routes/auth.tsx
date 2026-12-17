@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 import { useAuth } from "@/hooks/useAuth";
 import { brand } from "@/lib/brand";
-import { normalizeUsername, placeholderEmailFor, resolveIdentifier } from "@/lib/identity";
+import { looksLikeEmail, normalizeUsername } from "@/lib/identity";
 
 const searchSchema = z.object({
   mode: z.enum(["signin", "signup"]).optional(),
@@ -21,7 +21,7 @@ export const Route = createFileRoute("/auth")({
       {
         name: "description",
         content:
-          "Sign in or create a CreaVerse username and password account. An account is required for Classroom; AI Mentor, CreaLab and the Extras (CreaMind, Academy, Outreach) are open without signing in.",
+          "Sign in or create a CreaVerse account with email and a verification code, or continue with Google. An account is required for Classroom; AI Mentor, CreaLab and the Extras (CreaMind, Academy, Outreach) are open without signing in.",
       },
       { property: "og:title", content: "Sign In — CreaVerse" },
       { property: "og:description", content: "Access your CreaVerse learning account." },
@@ -40,101 +40,222 @@ const roleHome = {
   admin: "/admin/dashboard",
 } as const;
 
+type View = "form" | "verify" | "forgot" | "reset";
+
 function AuthPage() {
   const { mode = "signin" } = Route.useSearch();
   const isSignup = mode === "signup";
   const navigate = useNavigate();
   const { user, profile, loading: authLoading, refreshProfile } = useAuth();
 
-  const [identifier, setIdentifier] = useState("");
+  const [view, setView] = useState<View>("form");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [agreed, setAgreed] = useState(false);
+  const [code, setCode] = useState("");
+  const [username, setUsername] = useState("");
   const [fullName, setFullName] = useState("");
   const [school, setSchool] = useState("");
-  const [gender, setGender] = useState("");
+  const [agreed, setAgreed] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [cooldown, setCooldown] = useState(0);
+
+  // Leaving for Google and pressing Back restores this page from the browser cache
+  // with the "busy" state still set — reset it.
+  useEffect(() => {
+    const reset = () => setGoogleBusy(false);
+    window.addEventListener("pageshow", reset);
+    return () => window.removeEventListener("pageshow", reset);
+  }, []);
 
   useEffect(() => {
-    if (profile) {
-      navigate({ to: roleHome[profile.role] });
-    } else if (user && !authLoading) {
-      navigate({ to: roleHome.student });
+    if (cooldown <= 0) return;
+    const t = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [cooldown]);
+
+  useEffect(() => {
+    if (!profile) {
+      if (user && !authLoading) return;
+      return;
     }
+    navigate({ to: profile.onboarded === false ? "/welcome" : roleHome[profile.role] });
   }, [authLoading, user, profile, navigate]);
 
-  const handleEmail = async () => {
-    if (isSignup) {
-      if (identifier.includes("@")) throw new Error('Usernames can\'t contain "@"');
-      const username = normalizeUsername(identifier);
-      if (username.length < 3)
-        throw new Error("Username must be at least 3 characters (letters, numbers, . _ -)");
-      const name = fullName.trim();
-      if (!name) throw new Error("Please enter your full name");
-      const { data, error } = await supabase.auth.signUp({
-        email: placeholderEmailFor(username),
-        password,
-        options: { data: { full_name: name } },
-      });
-      if (error) {
-        if (/already|registered|exists/i.test(error.message)) {
-          throw new Error(`The username "${username}" is already taken — try another.`);
-        }
-        throw error;
-      }
-      const uid = data.user?.id;
-      if (!uid || !data.session) {
-        // Duplicate sign-ups can return a user with no session.
-        throw new Error(`The username "${username}" is already taken — try another.`);
-      }
-      await supabase
-        .from("profiles")
-        .update({
-          username,
-          full_name: name,
-          school: school.trim() || null,
-          gender: gender || null,
-        })
-        .eq("id", uid);
-      toast.success(`Welcome to ${brand.name}!`);
-    } else {
-      const { email } = resolveIdentifier(identifier);
-      if (!email) throw new Error("Enter your username");
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) throw new Error("Wrong username or password");
-      toast.success("Welcome back!");
+  const fail = (err: unknown, fallback: string) =>
+    toast.error(err instanceof Error && err.message ? err.message : fallback);
+
+  const sendSignupCode = async () => {
+    const { error } = await supabase.auth.resend({ type: "signup", email: email.trim() });
+    if (error) throw error;
+    setCooldown(60);
+  };
+
+  const handleSignup = async () => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!looksLikeEmail(cleanEmail)) throw new Error("Enter a valid email address");
+    if (password.length < 8) throw new Error("Password must be at least 8 characters");
+    const uname = normalizeUsername(username);
+    if (uname.length < 3)
+      throw new Error("Username must be at least 3 characters (letters, numbers, . _ -)");
+    if (!fullName.trim()) throw new Error("Please enter your full name");
+    const { data: free } = await supabase.rpc("username_available", { _u: uname });
+    if (!free) throw new Error(`The username "${uname}" is not available — try another.`);
+    const { data, error } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password,
+      options: {
+        data: { full_name: fullName.trim(), username: uname, school: school.trim() },
+        emailRedirectTo: `${window.location.origin}/auth`,
+      },
+    });
+    if (error) throw error;
+    if (data.user && (data.user.identities?.length ?? 0) === 0) {
+      throw new Error("This email is already registered. Sign in instead, or use Forgot password.");
     }
+    setEmail(cleanEmail);
+    setCode("");
+    setCooldown(60);
+    setView("verify");
+    toast.success("We sent a verification code to your email.");
+  };
+
+  const handleSignin = async () => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!looksLikeEmail(cleanEmail)) throw new Error("Enter the email address you signed up with");
+    const { error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+    if (error) {
+      if (/not confirmed/i.test(error.message)) {
+        setEmail(cleanEmail);
+        setCode("");
+        await sendSignupCode();
+        setView("verify");
+        toast.message("Please verify your email first — we sent you a new code.");
+        return;
+      }
+      throw new Error("Wrong email or password");
+    }
+    toast.success("Welcome back!");
+    await refreshProfile();
+  };
+
+  const handleVerify = async () => {
+    const { error } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: code.trim(),
+      type: "signup",
+    });
+    if (error) throw new Error("That code is wrong or has expired. Request a new one.");
+    toast.success(`Welcome to ${brand.name}!`);
+    await refreshProfile();
+  };
+
+  const handleForgot = async () => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!looksLikeEmail(cleanEmail)) throw new Error("Enter a valid email address");
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail);
+    if (error) throw error;
+    setEmail(cleanEmail);
+    setCode("");
+    setPassword("");
+    setCooldown(60);
+    setView("reset");
+    toast.success("If that email has an account, we sent a code to it.");
+  };
+
+  const handleReset = async () => {
+    if (password.length < 8) throw new Error("Password must be at least 8 characters");
+    const { error } = await supabase.auth.verifyOtp({
+      email: email.trim(),
+      token: code.trim(),
+      type: "recovery",
+    });
+    if (error) throw new Error("That code is wrong or has expired. Request a new one.");
+    const { error: updateError } = await supabase.auth.updateUser({ password });
+    if (updateError) throw updateError;
+    toast.success("Password updated. You're signed in.");
     await refreshProfile();
   };
 
   const handleGoogle = async () => {
-    if (submitting) return;
-    setSubmitting(true);
+    if (googleBusy) return;
+    setGoogleBusy(true);
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth` },
     });
     if (error) {
       toast.error("Google sign-in failed. Please try again.");
-      setSubmitting(false);
+      setGoogleBusy(false);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (submitting) return;
-    if (isSignup && !agreed) {
+    if (view === "form" && isSignup && !agreed) {
       toast.error("Please agree to the Privacy Policy and Terms of Service to continue.");
       return;
     }
     setSubmitting(true);
     try {
-      await handleEmail();
+      if (view === "verify") await handleVerify();
+      else if (view === "forgot") await handleForgot();
+      else if (view === "reset") await handleReset();
+      else if (isSignup) await handleSignup();
+      else await handleSignin();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Authentication failed");
+      fail(err, "Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
     }
   };
+
+  const resend = async () => {
+    if (cooldown > 0) return;
+    try {
+      if (view === "verify") await sendSignupCode();
+      else {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+        if (error) throw error;
+        setCooldown(60);
+      }
+      toast.success("A new code is on its way.");
+    } catch (err) {
+      fail(err, "Couldn't send a new code. Try again shortly.");
+    }
+  };
+
+  const heading =
+    view === "verify"
+      ? "Check your email"
+      : view === "forgot"
+        ? "Reset your password"
+        : view === "reset"
+          ? "Enter your code"
+          : isSignup
+            ? "Create your account"
+            : "Welcome back";
+  const sub =
+    view === "verify"
+      ? `Enter the code we sent to ${email}.`
+      : view === "forgot"
+        ? "We'll email you a code to set a new password."
+        : view === "reset"
+          ? `Enter the code sent to ${email} and choose a new password.`
+          : isSignup
+            ? "Sign up with your email — we'll verify it with a code."
+            : "Sign in for Classroom and your saved account features.";
+  const submitLabel =
+    view === "verify"
+      ? "Verify email"
+      : view === "forgot"
+        ? "Send code"
+        : view === "reset"
+          ? "Set new password"
+          : isSignup
+            ? "Create account"
+            : "Sign in";
 
   return (
     <div className="min-h-screen bg-background">
@@ -154,50 +275,78 @@ function AuthPage() {
       <div className="mx-auto flex max-w-md flex-col items-stretch px-6 py-12">
         <div className="mb-8 text-center">
           <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
-            {isSignup ? "Create your account" : "Welcome back"}
+            {heading}
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {isSignup
-              ? `Just a username and password — no email needed.`
-              : "Sign in for Classroom and your saved account features."}
-          </p>
+          <p className="mt-2 text-sm text-muted-foreground">{sub}</p>
         </div>
 
         <form
           onSubmit={handleSubmit}
           className="space-y-4 rounded-2xl border border-border bg-card p-6 shadow-sm"
         >
-          <Field label="Username">
-            <input
-              type="text"
-              required
-              autoComplete="username"
-              value={identifier}
-              onChange={(e) => setIdentifier(e.target.value)}
-              maxLength={120}
-              className={inputCls}
-              placeholder="yourname"
-            />
-          </Field>
-          <Field label="Password">
-            <input
-              type="password"
-              required
-              minLength={6}
-              autoComplete={isSignup ? "new-password" : "current-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className={inputCls}
-              placeholder="••••••••"
-            />
-          </Field>
+          {(view === "form" || view === "forgot") && (
+            <Field label="Email">
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                maxLength={254}
+                className={inputCls}
+                placeholder="you@example.com"
+              />
+            </Field>
+          )}
 
-          {isSignup && (
+          {(view === "verify" || view === "reset") && (
+            <Field label="Verification code">
+              <input
+                required
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={code}
+                onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                className={`${inputCls} text-center text-lg tracking-[0.4em]`}
+                placeholder="••••••"
+              />
+            </Field>
+          )}
+
+          {(view === "form" || view === "reset") && (
+            <Field label={view === "reset" ? "New password" : "Password"}>
+              <input
+                type="password"
+                required
+                minLength={8}
+                autoComplete={isSignup || view === "reset" ? "new-password" : "current-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className={inputCls}
+                placeholder="At least 8 characters"
+              />
+            </Field>
+          )}
+
+          {view === "form" && isSignup && (
             <>
+              <Field label="Username">
+                <input
+                  required
+                  minLength={3}
+                  maxLength={24}
+                  autoComplete="username"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  className={inputCls}
+                  placeholder="yourname"
+                />
+              </Field>
               <Field label="Full name">
                 <input
                   required
                   maxLength={100}
+                  autoComplete="name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   className={inputCls}
@@ -213,109 +362,137 @@ function AuthPage() {
                   placeholder="School, college or academy"
                 />
               </Field>
-              <Field label="Gender (optional)">
-                <select
-                  value={gender}
-                  onChange={(e) => setGender(e.target.value)}
-                  className={inputCls}
-                >
-                  <option value="">Prefer not to say</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="other">Other</option>
-                </select>
-              </Field>
+              <label className="flex items-start gap-2 rounded-lg border border-border bg-[var(--color-parchment)]/40 p-3 text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={agreed}
+                  onChange={(e) => setAgreed(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-input"
+                />
+                <span>
+                  I agree to the{" "}
+                  <Link
+                    to="/privacy"
+                    className="font-medium text-foreground underline underline-offset-2"
+                  >
+                    Privacy Policy
+                  </Link>{" "}
+                  and{" "}
+                  <Link
+                    to="/terms"
+                    className="font-medium text-foreground underline underline-offset-2"
+                  >
+                    Terms of Service
+                  </Link>
+                  .
+                </span>
+              </label>
             </>
           )}
 
-          {isSignup && (
-            <label className="flex items-start gap-2 rounded-lg border border-border bg-[var(--color-parchment)]/40 p-3 text-xs text-muted-foreground">
-              <input
-                type="checkbox"
-                checked={agreed}
-                onChange={(e) => setAgreed(e.target.checked)}
-                className="mt-0.5 h-4 w-4 rounded border-input"
-              />
-              <span>
-                I agree to the{" "}
-                <Link
-                  to="/privacy"
-                  className="font-medium text-foreground underline underline-offset-2"
-                >
-                  Privacy Policy
-                </Link>{" "}
-                and{" "}
-                <Link
-                  to="/terms"
-                  className="font-medium text-foreground underline underline-offset-2"
-                >
-                  Terms of Service
-                </Link>
-                .
-              </span>
-            </label>
+          {view === "form" && !isSignup && (
+            <button
+              type="button"
+              onClick={() => setView("forgot")}
+              className="text-xs font-medium text-muted-foreground underline-offset-4 hover:underline"
+            >
+              Forgot password?
+            </button>
           )}
 
           <button
             type="submit"
-            disabled={submitting || (isSignup && !agreed)}
+            disabled={submitting || (view === "form" && isSignup && !agreed)}
             className="w-full rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
           >
-            {submitting ? "Working…" : isSignup ? "Create account" : "Sign in"}
+            {submitting ? "Working…" : submitLabel}
           </button>
+
+          {(view === "verify" || view === "reset") && (
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <button
+                type="button"
+                onClick={resend}
+                disabled={cooldown > 0}
+                className="font-medium underline-offset-4 hover:underline disabled:no-underline disabled:opacity-60"
+              >
+                {cooldown > 0 ? `Resend code in ${cooldown}s` : "Resend code"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setView("form")}
+                className="font-medium underline-offset-4 hover:underline"
+              >
+                Back
+              </button>
+            </div>
+          )}
+          {view === "forgot" && (
+            <button
+              type="button"
+              onClick={() => setView("form")}
+              className="w-full text-center text-xs font-medium text-muted-foreground underline-offset-4 hover:underline"
+            >
+              Back to sign in
+            </button>
+          )}
         </form>
 
-        <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
-          <span className="h-px flex-1 bg-border" />
-          or
-          <span className="h-px flex-1 bg-border" />
-        </div>
-        <button
-          type="button"
-          onClick={handleGoogle}
-          disabled={submitting}
-          className="flex w-full items-center justify-center gap-3 rounded-full border border-border bg-card px-5 py-3 text-sm font-medium text-foreground transition hover:bg-secondary disabled:opacity-60"
-        >
-          <GoogleIcon />
-          Continue with Google
-        </button>
-        <p className="mt-2 text-center text-xs text-muted-foreground">
-          By continuing with Google you agree to our{" "}
-          <Link to="/privacy" className="underline underline-offset-2">
-            Privacy Policy
-          </Link>{" "}
-          and{" "}
-          <Link to="/terms" className="underline underline-offset-2">
-            Terms
-          </Link>
-          .
-        </p>
+        {view === "form" && (
+          <>
+            <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
+              <span className="h-px flex-1 bg-border" />
+              or
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <button
+              type="button"
+              onClick={handleGoogle}
+              disabled={googleBusy}
+              className="flex w-full items-center justify-center gap-3 rounded-full border border-border bg-card px-5 py-3 text-sm font-medium text-foreground transition hover:bg-secondary disabled:opacity-60"
+            >
+              <GoogleIcon />
+              {googleBusy ? "Opening Google…" : "Continue with Google"}
+            </button>
+            <p className="mt-2 text-center text-xs text-muted-foreground">
+              By continuing with Google you agree to our{" "}
+              <Link to="/privacy" className="underline underline-offset-2">
+                Privacy Policy
+              </Link>{" "}
+              and{" "}
+              <Link to="/terms" className="underline underline-offset-2">
+                Terms
+              </Link>
+              .
+            </p>
 
-        <div className="mt-6 text-center text-sm text-muted-foreground">
-          {isSignup ? (
-            <>
-              Already have an account?{" "}
-              <Link
-                to="/auth"
-                search={{ mode: "signin" }}
-                className="font-medium text-foreground underline-offset-4 hover:underline"
-              >
-                Sign in
-              </Link>
-            </>
-          ) : (
-            <>
-              New here?{" "}
-              <Link
-                to="/auth"
-                search={{ mode: "signup" }}
-                className="font-medium text-foreground underline-offset-4 hover:underline"
-              >
-                Create an account
-              </Link>
-            </>
-          )}
-        </div>
+            <div className="mt-6 text-center text-sm text-muted-foreground">
+              {isSignup ? (
+                <>
+                  Already have an account?{" "}
+                  <Link
+                    to="/auth"
+                    search={{ mode: "signin" }}
+                    className="font-medium text-foreground underline-offset-4 hover:underline"
+                  >
+                    Sign in
+                  </Link>
+                </>
+              ) : (
+                <>
+                  New here?{" "}
+                  <Link
+                    to="/auth"
+                    search={{ mode: "signup" }}
+                    className="font-medium text-foreground underline-offset-4 hover:underline"
+                  >
+                    Create an account
+                  </Link>
+                </>
+              )}
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

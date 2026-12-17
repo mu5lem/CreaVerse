@@ -20,6 +20,10 @@ export function ProtectedRoute({ role, children }: { role?: Role; children: Reac
       navigate({ to: "/auth" });
       return;
     }
+    if (profile && profile.onboarded === false) {
+      navigate({ to: "/welcome" });
+      return;
+    }
     if (role && profile && !profile.is_suspended && profile.role !== role) {
       navigate({ to: roleHome[profile.role] });
     }

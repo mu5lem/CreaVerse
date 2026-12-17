@@ -36,6 +36,7 @@ export interface Profile {
   } | null;
   deactivated_at?: string | null;
   username?: string | null;
+  onboarded?: boolean;
 }
 
 interface AuthContextValue {
