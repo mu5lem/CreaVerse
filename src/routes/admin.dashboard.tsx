@@ -4,10 +4,10 @@ import { toast } from "sonner";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
-import { GroupNav } from "@/components/GroupNav";
 import { useAuth, type Role } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { Users, GraduationCap, School, Star, Ticket, Plus, Trash2, Activity } from "lucide-react";
+import { Users, GraduationCap, School, Star, Activity, Search, MessagesSquare } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { useConfirm } from "@/components/ConfirmDialog";
 
 export const Route = createFileRoute("/admin/dashboard")({
@@ -24,7 +24,7 @@ interface Row {
   role: Role;
   is_suspended: boolean;
   full_name: string | null;
-  gender: string | null;
+  username: string | null;
   school: string | null;
 }
 
@@ -33,6 +33,8 @@ function AdminDashboard() {
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [query, setQuery] = useState("");
+  const [pending, setPending] = useState(0);
   const [feedback, setFeedback] = useState<
     { id: string; rating: number; comments: string | null; created_at: string; email: string }[]
   >([]);
@@ -41,10 +43,16 @@ function AdminDashboard() {
     setLoading(true);
     const { data, error } = await supabase
       .from("profiles")
-      .select("id, email, role, is_suspended, full_name, gender, school")
+      .select("id, email, role, is_suspended, full_name, username, school")
       .order("created_at", { ascending: false });
     if (error) toast.error(error.message);
     else setRows((data ?? []) as Row[]);
+
+    const { count } = await supabase
+      .from("mentor_applications")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending");
+    setPending(count ?? 0);
 
     const { data: fb } = await supabase
       .from("feedback")
@@ -93,6 +101,13 @@ function AdminDashboard() {
 
   if (!profile) return null;
 
+  const q = query.trim().toLowerCase();
+  const shown = q
+    ? rows.filter((r) =>
+        [r.full_name, r.username, r.email, r.school].some((v) => v?.toLowerCase().includes(q)),
+      )
+    : rows;
+
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader
@@ -109,22 +124,34 @@ function AdminDashboard() {
       <main className="mx-auto max-w-6xl px-6 pb-16">
         <div className="mb-8">
           <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
-            Users
+            Admin Hub
           </h1>
           <p className="mt-2 text-muted-foreground">
-            Manage roles and suspend accounts. All actions go through secure RPCs.
+            Review mentor applications, manage accounts and read feedback. Discussion Hub moderation
+            happens in the hub itself, where admins can delete any post.
           </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              to="/lab/discussion"
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-foreground transition hover:bg-secondary"
+            >
+              <MessagesSquare className="h-4 w-4" /> Moderate Discussion Hub
+            </Link>
+          </div>
         </div>
 
-        <GroupNav role={profile.role} />
-
-        <div className="mb-8 grid gap-4 sm:grid-cols-3">
+        <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { label: "Total Users", value: rows.length, icon: Users },
             {
               label: "Mentors",
               value: rows.filter((r) => r.role === "teacher").length,
               icon: School,
+            },
+            {
+              label: "Pending applications",
+              value: pending,
+              icon: Activity,
             },
             {
               label: "Students",
@@ -141,14 +168,28 @@ function AdminDashboard() {
           ))}
         </div>
 
+        <MentorApplicationsSection />
+
+        <div className="mt-10 mb-3 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl text-foreground">Users</h2>
+          <label className="relative block w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search name, username, email, school"
+              className="w-full rounded-full border border-input bg-background py-2 pl-9 pr-4 text-sm"
+            />
+          </label>
+        </div>
         <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="bg-[var(--color-parchment)] text-left text-xs uppercase tracking-wider text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-medium">Name</th>
+                  <th className="px-4 py-3 font-medium">Username</th>
                   <th className="px-4 py-3 font-medium">Email</th>
-                  <th className="px-4 py-3 font-medium">Gender</th>
                   <th className="px-4 py-3 font-medium">School / College</th>
                   <th className="px-4 py-3 font-medium">Role</th>
                   <th className="px-4 py-3 font-medium">Status</th>
@@ -162,30 +203,28 @@ function AdminDashboard() {
                       Loading users…
                     </td>
                   </tr>
-                ) : rows.length === 0 ? (
+                ) : shown.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
-                      No users yet.
+                      No users found.
                     </td>
                   </tr>
                 ) : (
-                  rows.map((r) => (
+                  shown.map((r) => (
                     <tr key={r.id}>
                       <td className="px-4 py-3 text-foreground">{r.full_name ?? "—"}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{r.username ?? "—"}</td>
                       <td className="px-4 py-3 font-medium text-foreground">{r.email}</td>
-                      <td className="px-4 py-3 text-muted-foreground capitalize">
-                        {r.gender ? r.gender.replace(/_/g, " ") : "—"}
-                      </td>
                       <td className="px-4 py-3 text-muted-foreground">{r.school ?? "—"}</td>
                       <td className="px-4 py-3">
                         <select
                           value={r.role}
-                          disabled={busyId === r.id}
+                          disabled={busyId === r.id || r.id === profile.id}
                           onChange={(e) => setStatus(r, { role: e.target.value as Role })}
                           className="rounded-md border border-input bg-background px-2 py-1 text-xs"
                         >
                           <option value="student">student</option>
-                          <option value="teacher">teacher</option>
+                          {r.role === "teacher" && <option value="teacher">mentor</option>}
                           <option value="admin">admin</option>
                         </select>
                       </td>
@@ -202,7 +241,7 @@ function AdminDashboard() {
                       </td>
                       <td className="px-4 py-3">
                         <button
-                          disabled={busyId === r.id}
+                          disabled={busyId === r.id || r.id === profile.id}
                           onClick={() => setStatus(r, { is_suspended: !r.is_suspended })}
                           className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition hover:bg-secondary disabled:opacity-60"
                         >
@@ -217,10 +256,8 @@ function AdminDashboard() {
           </div>
         </div>
 
-        <MentorApplicationsSection />
-
-        <section id="my-classes" className="scroll-mt-32">
-          <h2 className="mt-10 font-display text-xl text-foreground">My Classes</h2>
+        <section id="mentor-activity" className="scroll-mt-32">
+          <h2 className="mt-10 font-display text-xl text-foreground">Mentor activity</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Classroom activity across your mentors.
           </p>

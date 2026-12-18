@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Send, MessagesSquare, Pencil, Trash2, Check, X } from "lucide-react";
+import { Send, MessagesSquare, Pencil, Trash2, Check, X, Paperclip, FileText } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -12,6 +12,54 @@ interface ChatMessage {
   sender_id: string;
   message_text: string;
   created_at: string;
+  attachment_path?: string | null;
+  attachment_name?: string | null;
+  attachment_type?: string | null;
+}
+
+const MAX_FILE_BYTES = 15 * 1024 * 1024;
+const ACCEPT = "image/*,.pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt,.csv";
+
+function AttachmentView({ m }: { m: ChatMessage }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const isImage = m.attachment_type?.startsWith("image/");
+  useEffect(() => {
+    if (!m.attachment_path) return;
+    let off = false;
+    supabase.storage
+      .from("classroom-files")
+      .createSignedUrl(m.attachment_path, 3600)
+      .then(({ data }) => {
+        if (!off) setUrl(data?.signedUrl ?? null);
+      });
+    return () => {
+      off = true;
+    };
+  }, [m.attachment_path]);
+  if (!m.attachment_path) return null;
+  if (isImage && url) {
+    return (
+      <a href={url} target="_blank" rel="noreferrer" className="mt-1 block">
+        <img
+          src={url}
+          alt={m.attachment_name ?? "Shared picture"}
+          loading="lazy"
+          className="max-h-56 rounded-lg border border-border object-cover"
+        />
+      </a>
+    );
+  }
+  return (
+    <a
+      href={url ?? undefined}
+      target="_blank"
+      rel="noreferrer"
+      className="mt-1 inline-flex max-w-full items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs font-medium text-foreground hover:bg-secondary"
+    >
+      <FileText className="h-4 w-4 shrink-0" />
+      <span className="truncate">{m.attachment_name ?? "Download file"}</span>
+    </a>
+  );
 }
 
 export function ClassChat({ classCode }: { classCode: string }) {
@@ -23,6 +71,8 @@ export function ClassChat({ classCode }: { classCode: string }) {
   const [text, setText, clearText] = useDraft(`draft:chat:${classCode}`);
   const confirm = useConfirm();
   const [sending, setSending] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
@@ -132,8 +182,25 @@ export function ClassChat({ classCode }: { classCode: string }) {
     e.preventDefault();
     if (!user || sending) return;
     const trimmed = text.trim().slice(0, 2000);
-    if (!trimmed) return;
+    if (!trimmed && !file) return;
     setSending(true);
+    let attachment: { path: string; name: string; type: string } | null = null;
+    if (file) {
+      const safe = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-80);
+      const path = `chat/${classCode}/${user.id}/${crypto.randomUUID()}-${safe}`;
+      const { error: upErr } = await supabase.storage
+        .from("classroom-files")
+        .upload(path, file, { contentType: file.type || undefined });
+      if (upErr) {
+        setSending(false);
+        return toast.error("Couldn't upload the file. Please try again.");
+      }
+      attachment = {
+        path,
+        name: file.name.slice(0, 120),
+        type: file.type || "application/octet-stream",
+      };
+    }
     // Optimistic: append immediately so the message shows without waiting for the server round-trip.
     const tempId = `temp-${crypto.randomUUID()}`;
     const optimistic: ChatMessage = {
@@ -142,17 +209,30 @@ export function ClassChat({ classCode }: { classCode: string }) {
       sender_id: user.id,
       message_text: trimmed,
       created_at: new Date().toISOString(),
+      attachment_path: attachment?.path ?? null,
+      attachment_name: attachment?.name ?? null,
+      attachment_type: attachment?.type ?? null,
     };
     setMessages((prev) => [...prev, optimistic]);
     clearText();
+    setFile(null);
+    if (fileRef.current) fileRef.current.value = "";
     const { data, error } = await supabase
       .from("chat_messages")
-      .insert({ class_code: classCode, sender_id: user.id, message_text: trimmed })
+      .insert({
+        class_code: classCode,
+        sender_id: user.id,
+        message_text: trimmed,
+        attachment_path: attachment?.path ?? null,
+        attachment_name: attachment?.name ?? null,
+        attachment_type: attachment?.type ?? null,
+      })
       .select()
       .single();
     setSending(false);
     if (error) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      if (attachment) await supabase.storage.from("classroom-files").remove([attachment.path]);
       return toast.error(error.message);
     }
     if (data) {
@@ -197,6 +277,10 @@ export function ClassChat({ classCode }: { classCode: string }) {
       .eq("id", id)
       .eq("sender_id", user.id);
     if (error) return toast.error(error.message);
+    const gone = messages.find((m) => m.id === id);
+    if (gone?.attachment_path) {
+      await supabase.storage.from("classroom-files").remove([gone.attachment_path]);
+    }
     setMessages((prev) => prev.filter((m) => m.id !== id));
   };
 
@@ -272,7 +356,12 @@ export function ClassChat({ classCode }: { classCode: string }) {
                         </div>
                       </div>
                     ) : (
-                      <div className="whitespace-pre-wrap break-words">{m.message_text}</div>
+                      <>
+                        {m.message_text && (
+                          <div className="whitespace-pre-wrap break-words">{m.message_text}</div>
+                        )}
+                        <AttachmentView m={m} />
+                      </>
                     )}
                     {mine && editingId !== m.id && (
                       <div className="mt-1 flex gap-2 text-[10px] text-muted-foreground">
@@ -298,17 +387,60 @@ export function ClassChat({ classCode }: { classCode: string }) {
           </ul>
         )}
       </div>
+      {file && (
+        <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2 text-xs">
+          <span className="flex min-w-0 items-center gap-2">
+            <FileText className="h-4 w-4 shrink-0" />
+            <span className="truncate">{file.name}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setFile(null);
+              if (fileRef.current) fileRef.current.value = "";
+            }}
+            aria-label="Remove attachment"
+            className="text-muted-foreground hover:text-destructive"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+      )}
       <form onSubmit={send} className="mt-3 flex gap-2">
+        <input
+          ref={fileRef}
+          type="file"
+          accept={ACCEPT}
+          className="hidden"
+          onChange={(e) => {
+            const f = e.target.files?.[0] ?? null;
+            if (f && f.size > MAX_FILE_BYTES) {
+              toast.error("That file is larger than 15 MB.");
+              e.target.value = "";
+              return;
+            }
+            setFile(f);
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => fileRef.current?.click()}
+          disabled={!profile || sending}
+          aria-label="Attach a picture or document"
+          className="inline-flex items-center justify-center rounded-full border border-input bg-background px-3 py-2 text-muted-foreground transition hover:text-foreground disabled:opacity-60"
+        >
+          <Paperclip className="h-4 w-4" />
+        </button>
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={profile ? "Message the class…" : "Sign in to chat"}
           maxLength={2000}
-          className="flex-1 rounded-full border border-input bg-background px-4 py-2 text-sm"
+          className="min-w-0 flex-1 rounded-full border border-input bg-background px-4 py-2 text-sm"
         />
         <button
           type="submit"
-          disabled={sending || !text.trim()}
+          disabled={sending || (!text.trim() && !file)}
           className="inline-flex items-center gap-1 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
         >
           <Send className="h-4 w-4" /> Send
