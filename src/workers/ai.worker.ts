@@ -14,7 +14,7 @@ import ortMjsUrl from "../../node_modules/@huggingface/transformers/dist/ort-was
 import ortWasmUrl from "../../node_modules/@huggingface/transformers/dist/ort-wasm-simd-threaded.jsep.wasm?url";
 
 import { downloadToCache } from "../lib/chunked-download";
-import { MODEL_ID, modelFileUrl, type ModelPlan } from "../lib/offline-plan";
+import { MODEL_HOSTS, MODEL_ID, modelFileUrl, type ModelPlan } from "../lib/offline-plan";
 
 type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
 
@@ -74,9 +74,9 @@ const PARTS_CACHE = "creaverse-model-parts";
 const MODEL_CACHE = "transformers-cache";
 
 /** Returns true when the weights are stored; false if resumable mode is unavailable. */
-function ensureWeights(plan: ModelPlan): Promise<boolean> {
+function ensureWeights(plan: ModelPlan, host: string): Promise<boolean> {
   return downloadToCache({
-    url: modelFileUrl(plan),
+    url: modelFileUrl(plan, host),
     bytes: plan.bytes,
     finalCache: MODEL_CACHE,
     partsCache: PARTS_CACHE,
@@ -88,9 +88,10 @@ function ensureWeights(plan: ModelPlan): Promise<boolean> {
 /** Remove model files from earlier attempts that this device will not use (frees storage). */
 async function removeUnusedModelFiles(plan: ModelPlan) {
   try {
+    const keep = new Set(MODEL_HOSTS.map((h) => modelFileUrl(plan, h)));
     const cache = await caches.open(MODEL_CACHE);
     for (const req of await cache.keys()) {
-      if (/\/onnx\/model[^/]*\.onnx(_data)?$/.test(req.url) && req.url !== modelFileUrl(plan)) {
+      if (/\/onnx\/model[^/]*\.onnx(_data)?$/.test(req.url) && !keep.has(req.url)) {
         await cache.delete(req);
       }
     }
@@ -99,14 +100,70 @@ async function removeUnusedModelFiles(plan: ModelPlan) {
   }
 }
 
+/** Hosts to try, with a host that already holds the finished model file first (works offline). */
+async function hostsToTry(plan: ModelPlan): Promise<string[]> {
+  const stored: string[] = [];
+  const rest: string[] = [];
+  try {
+    const cache = await caches.open(MODEL_CACHE);
+    for (const h of MODEL_HOSTS) {
+      ((await cache.match(modelFileUrl(plan, h))) ? stored : rest).push(h);
+    }
+  } catch {
+    return [...MODEL_HOSTS];
+  }
+  return [...stored, ...rest];
+}
+
+function withTimeout<T>(work: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error("The download source did not respond.")), ms);
+    work.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
+}
+
 async function load(plan: ModelPlan) {
   activePlan = plan;
-  files.clear();
-  tokenizer = await AutoTokenizer.from_pretrained(MODEL_ID, { progress_callback: onProgress });
-  // 1) Get the one file this device needs (resumable, a single download, never a second model).
-  weightsStored = await ensureWeights(plan);
+  // 1) Get the tokenizer and the one weights file this device needs (resumable, a single download,
+  //    never a second model). If a host fails or stalls, the same file is requested from the next
+  //    host; pieces already saved are reused.
+  let host: string | null = null;
+  let lastErr: unknown;
+  for (const candidate of await hostsToTry(plan)) {
+    try {
+      files.clear();
+      env.remoteHost = `${candidate}/`;
+      if (candidate !== MODEL_HOSTS[0]) {
+        post({
+          type: "status",
+          message: "The main download source is not responding — trying a backup source…",
+        });
+      }
+      tokenizer = await withTimeout(
+        AutoTokenizer.from_pretrained(MODEL_ID, { progress_callback: onProgress }),
+        30_000,
+      );
+      weightsStored = await ensureWeights(plan, candidate);
+      host = candidate;
+      break;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  if (!host) throw lastErr instanceof Error ? lastErr : new Error("Could not download the model.");
+  post({ type: "status", message: "" });
   // 2) Create the model session from the stored file. No other model is ever tried automatically.
   files.clear();
+  env.remoteHost = `${host}/`;
   model = await AutoModelForCausalLM.from_pretrained(MODEL_ID, {
     dtype: plan.dtype,
     device: plan.device,

@@ -6,6 +6,9 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const DEFAULT_BASE = "https://generativelanguage.googleapis.com/v1beta/openai";
 const DEFAULT_MODEL = "gemini-3.5-flash-lite";
+// Tried in order when a model is rejected, overloaded or retired, so one model change at Google
+// does not take the tutor down. Override with the GEMINI_MODEL / GEMINI_FALLBACK_MODELS secrets.
+const FALLBACK_MODELS = ["gemini-3.1-flash-lite", "gemini-3.6-flash"];
 
 const env = (k: string) => Deno.env.get(k) ?? "";
 const num = (v: string, d: number) => {
@@ -194,19 +197,67 @@ async function enforceQuota(req: Request, secret: string): Promise<Response | nu
 }
 
 // ---------- Gemini ----------
-function callGemini(payload: Record<string, unknown>, key: string) {
+function modelChain() {
+  const first = env("GEMINI_MODEL") || DEFAULT_MODEL;
+  const extra = env("GEMINI_FALLBACK_MODELS")
+    ? env("GEMINI_FALLBACK_MODELS").split(",").map((m) => m.trim()).filter(Boolean)
+    : FALLBACK_MODELS;
+  return [first, ...extra.filter((m) => m !== first)];
+}
+
+// Logs why Google refused a request: a short message, with the key stripped out.
+async function logUpstream(model: string, res: Response, key: string) {
+  let msg = "";
+  try {
+    msg = (await res.text()).replace(/\s+/g, " ").slice(0, 300);
+  } catch {
+    /* body unreadable */
+  }
+  msg = msg.split(key).join("[key]").replace(/AIza[\w-]{20,}/g, "[key]");
+  console.error(`gemini upstream error model=${model} status=${res.status} ${msg}`);
+}
+
+async function callGemini(payload: Record<string, unknown>, key: string): Promise<Response> {
   const base = (env("GEMINI_BASE_URL") || DEFAULT_BASE).replace(/\/$/, "");
-  return fetch(`${base}/chat/completions`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: env("GEMINI_MODEL") || DEFAULT_MODEL, ...payload }),
-    signal: AbortSignal.timeout(30_000),
-  });
+  let last: Response | null = null;
+  for (const model of modelChain()) {
+    let res: Response;
+    try {
+      res = await fetch(`${base}/chat/completions`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, ...payload }),
+        signal: AbortSignal.timeout(30_000),
+      });
+    } catch {
+      console.error(`gemini request failed model=${model}`);
+      continue;
+    }
+    if (res.ok) return res;
+    await logUpstream(model, res, key);
+    last = res;
+    // A bad or blocked key fails the same way on every model, so stop early.
+    if (res.status === 401 || res.status === 403) break;
+  }
+  return last ?? new Response(null, { status: 502 });
 }
 function upstreamFailure(status: number) {
-  if (status === 429) return json(429, { error: "busy" });
-  console.error("gemini upstream error status", status); // status only — never bodies or keys
-  return json(502, { error: "unavailable" });
+  return status === 429 ? json(429, { error: "busy" }) : json(502, { error: "unavailable" });
+}
+
+// Gemini wants a conversation that starts with the student and alternates turns. Earlier failed
+// sends leave "⚠️" notices and back-to-back student messages behind, so tidy the history first.
+function cleanHistory(history: { role: "user" | "assistant"; content: string }[]) {
+  const out: { role: "user" | "assistant"; content: string }[] = [];
+  for (const m of history) {
+    if (m.content.startsWith("⚠️")) continue;
+    const prev = out[out.length - 1];
+    if (prev && prev.role === m.role) prev.content += `\n\n${m.content}`;
+    else out.push({ ...m });
+  }
+  while (out.length && out[0].role !== "user") out.shift();
+  while (out.length && out[out.length - 1].role === "user") out.pop(); // unanswered question
+  return out;
 }
 
 function toClientStream(upstream: ReadableStream<Uint8Array>) {
@@ -270,7 +321,7 @@ Deno.serve(async (req) => {
           max_tokens: 900,
           messages: [
             { role: "system", content: mentorSystemPrompt(body) },
-            ...body.history,
+            ...cleanHistory(body.history),
             { role: "user", content: body.message },
           ],
         },

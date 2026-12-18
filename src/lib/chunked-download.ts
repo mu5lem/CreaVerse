@@ -1,50 +1,101 @@
 // Resumable big-file download into the browser Cache.
 // The file is fetched in pieces (HTTP Range) that are each saved as soon as they arrive. If the
 // connection drops or the page reloads, the pieces already saved are reused on the next call.
+// Progress is reported while bytes arrive (not only when a piece is finished), and a connection
+// that stops sending data is abandoned after STALL_MS so the caller can try another host.
 // When every piece is present they are joined and stored under the file's own URL.
 
+/** Size of one saved piece. Smaller pieces lose less work when a connection drops. */
+export const CHUNK_BYTES = 8 * 1024 * 1024;
+/** A piece that receives no data for this long is abandoned and retried. */
+const STALL_MS = 25_000;
+const ATTEMPTS = 3;
+
 export interface ChunkedOptions {
+  /** Where the bytes are fetched from. */
   url: string;
   /** Exact size of the file in bytes (known in advance). */
   bytes: number;
   /** Cache that receives the finished file (where Transformers.js looks for it). */
   finalCache: string;
+  /** Key the finished file is stored under (defaults to `url`). */
+  finalUrl?: string;
   /** Scratch cache for pieces; removed when the file is complete. */
   partsCache: string;
   /** Unique prefix for piece keys, e.g. the model variant. */
   partPrefix: string;
-  chunkSize?: number;
   lanes?: number;
   onProgress?: (loaded: number, total: number) => void;
 }
 
 class RangeUnsupported extends Error {}
 
-async function fetchChunk(url: string, start: number, end: number): Promise<ArrayBuffer> {
+// Piece keys carry the piece size, so pieces saved by an older piece size are never mixed in.
+const prefixFor = (name: string) => `${name}-${CHUNK_BYTES / 1024 / 1024}m`;
+const keyFor = (name: string, i: number) =>
+  `https://parts.creaverse.invalid/${prefixFor(name)}/${i}`;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Fetches one piece. `onBytes` gets +n as data arrives and -n if the attempt is thrown away. */
+async function fetchChunk(
+  url: string,
+  start: number,
+  end: number,
+  onBytes: (n: number) => void,
+): Promise<Uint8Array<ArrayBuffer>> {
+  const want = end - start + 1;
   let lastErr: unknown;
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+    const ctl = new AbortController();
+    let timer = setTimeout(() => ctl.abort(), STALL_MS);
+    const bump = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => ctl.abort(), STALL_MS);
+    };
+    let got = 0;
     try {
-      const res = await fetch(url, { headers: { Range: `bytes=${start}-${end}` } });
-      if (res.status === 200) throw new RangeUnsupported("Server ignored the range request.");
-      if (res.status !== 206) throw new Error(`Download failed (HTTP ${res.status}).`);
-      const buf = await res.arrayBuffer();
-      if (buf.byteLength !== end - start + 1) throw new Error("Incomplete piece received.");
-      return buf;
+      const res = await fetch(url, {
+        headers: { Range: `bytes=${start}-${end}` },
+        signal: ctl.signal,
+      });
+      if (res.status === 200) {
+        void res.body?.cancel();
+        throw new RangeUnsupported("Server ignored the range request.");
+      }
+      if (res.status !== 206 || !res.body) throw new Error(`Download failed (HTTP ${res.status}).`);
+      bump();
+      const reader = res.body.getReader();
+      const out = new Uint8Array(want);
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (got + value.byteLength > want) throw new Error("The server sent too much data.");
+        out.set(value, got);
+        got += value.byteLength;
+        onBytes(value.byteLength);
+        bump();
+      }
+      if (got !== want) throw new Error("Incomplete piece received.");
+      clearTimeout(timer);
+      return out;
     } catch (err) {
+      clearTimeout(timer);
+      onBytes(-got);
       if (err instanceof RangeUnsupported) throw err;
-      lastErr = err;
-      await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+      lastErr = ctl.signal.aborted ? new Error("The connection stalled.") : err;
+      if (attempt < ATTEMPTS - 1) await sleep(800 * (attempt + 1));
     }
   }
   throw lastErr instanceof Error ? lastErr : new Error("Network error while downloading.");
 }
 
 /** How many bytes of an unfinished download are already saved. */
-export async function savedBytes(o: Pick<ChunkedOptions, "bytes" | "partsCache" | "chunkSize">) {
-  const chunk = o.chunkSize ?? 16 * 1024 * 1024;
+export async function savedBytes(o: Pick<ChunkedOptions, "bytes" | "partsCache" | "partPrefix">) {
   if (typeof caches === "undefined" || !(await caches.has(o.partsCache))) return 0;
-  const n = (await (await caches.open(o.partsCache)).keys()).length;
-  return Math.min(n * chunk, o.bytes);
+  const marker = `/${prefixFor(o.partPrefix)}/`;
+  const keys = await (await caches.open(o.partsCache)).keys();
+  const n = keys.filter((r) => r.url.includes(marker)).length;
+  return Math.min(n * CHUNK_BYTES, o.bytes);
 }
 
 /**
@@ -54,22 +105,35 @@ export async function savedBytes(o: Pick<ChunkedOptions, "bytes" | "partsCache" 
  */
 export async function downloadToCache(o: ChunkedOptions): Promise<boolean> {
   if (typeof caches === "undefined") return false;
-  const chunk = o.chunkSize ?? 16 * 1024 * 1024;
+  const finalUrl = o.finalUrl ?? o.url;
   const finalCache = await caches.open(o.finalCache);
-  if (await finalCache.match(o.url)) return true;
+  if (await finalCache.match(finalUrl)) return true;
 
   const parts = await caches.open(o.partsCache);
-  const count = Math.ceil(o.bytes / chunk);
-  const sizeOf = (i: number) => Math.min(chunk, o.bytes - i * chunk);
-  const key = (i: number) => `https://parts.creaverse.invalid/${o.partPrefix}/${i}`;
+  // Free pieces left by an older piece size or another model file.
+  const marker = `/${prefixFor(o.partPrefix)}/`;
+  for (const req of await parts.keys()) {
+    if (!req.url.includes(marker)) await parts.delete(req);
+  }
 
-  let loaded = 0;
+  const count = Math.ceil(o.bytes / CHUNK_BYTES);
+  const sizeOf = (i: number) => Math.min(CHUNK_BYTES, o.bytes - i * CHUNK_BYTES);
+
+  let done = 0; // bytes in finished, saved pieces
+  let inFlight = 0; // bytes received for pieces still being fetched
   const missing: number[] = [];
   for (let i = 0; i < count; i++) {
-    if (await parts.match(key(i))) loaded += sizeOf(i);
+    if (await parts.match(keyFor(o.partPrefix, i))) done += sizeOf(i);
     else missing.push(i);
   }
-  o.onProgress?.(loaded, o.bytes);
+  let lastReport = 0;
+  const report = (force = false) => {
+    const now = Date.now();
+    if (!force && now - lastReport < 250) return;
+    lastReport = now;
+    o.onProgress?.(Math.min(o.bytes, done + inFlight), o.bytes);
+  };
+  report(true);
 
   let next = 0;
   let failure: unknown = null;
@@ -78,12 +142,16 @@ export async function downloadToCache(o: ChunkedOptions): Promise<boolean> {
       while (!failure) {
         const i = missing[next++];
         if (i === undefined) return;
-        const start = i * chunk;
+        const start = i * CHUNK_BYTES;
         try {
-          const buf = await fetchChunk(o.url, start, start + sizeOf(i) - 1);
-          await parts.put(key(i), new Response(buf));
-          loaded += buf.byteLength;
-          o.onProgress?.(loaded, o.bytes);
+          const buf = await fetchChunk(o.url, start, start + sizeOf(i) - 1, (n) => {
+            inFlight += n;
+            report();
+          });
+          await parts.put(keyFor(o.partPrefix, i), new Response(buf));
+          inFlight -= buf.byteLength;
+          done += buf.byteLength;
+          report(true);
         } catch (err) {
           failure = err;
         }
@@ -100,7 +168,7 @@ export async function downloadToCache(o: ChunkedOptions): Promise<boolean> {
 
   const blobs: Blob[] = [];
   for (let i = 0; i < count; i++) {
-    const r = await parts.match(key(i));
+    const r = await parts.match(keyFor(o.partPrefix, i));
     if (!r) throw new Error("A downloaded piece went missing. Please try again.");
     blobs.push(await r.blob());
   }
@@ -110,7 +178,7 @@ export async function downloadToCache(o: ChunkedOptions): Promise<boolean> {
     throw new Error("The downloaded file was the wrong size. Please try again.");
   }
   await finalCache.put(
-    o.url,
+    finalUrl,
     new Response(whole, {
       status: 200,
       headers: { "Content-Length": String(o.bytes), "Content-Type": "application/octet-stream" },

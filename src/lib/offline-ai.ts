@@ -2,7 +2,14 @@ import { useSyncExternalStore } from "react";
 import type { WorkerIn, WorkerOut } from "@/workers/ai.worker";
 
 import { savedBytes } from "@/lib/chunked-download";
-import { MODEL_ID, PLANS, detectPlan, modelFileUrl, type ModelPlan } from "@/lib/offline-plan";
+import {
+  MODEL_HOSTS,
+  MODEL_ID,
+  PLANS,
+  detectPlan,
+  modelFileUrl,
+  type ModelPlan,
+} from "@/lib/offline-plan";
 
 export { MODEL_ID };
 /** Chat context sent to the model: only the last few messages, to protect low-end phones. */
@@ -117,13 +124,15 @@ async function inspectStorage(): Promise<{ cached: boolean; partial: number }> {
     if (typeof caches === "undefined") return { cached: false, partial: 0 };
     const cache = await caches.open("transformers-cache");
     const keys = await cache.keys();
-    const wanted = modelFileUrl(state.plan ?? PLANS.cpu);
-    const cached = keys.some((r) => r.url === wanted);
+    const plan = state.plan ?? PLANS.cpu;
+    const wanted = MODEL_HOSTS.map((h) => modelFileUrl(plan, h));
+    const cached = keys.some((r) => wanted.includes(r.url));
     let partial = 0;
     if (!cached) {
       partial = await savedBytes({
-        bytes: (state.plan ?? PLANS.cpu).bytes,
+        bytes: plan.bytes,
         partsCache: "creaverse-model-parts",
+        partPrefix: plan.dtype,
       });
     }
     return { cached, partial };

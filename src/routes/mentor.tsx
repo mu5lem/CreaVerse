@@ -284,6 +284,40 @@ function AiModeBar() {
   );
 }
 
+const LEVELS: { value: Level; label: string; hint: string }[] = [
+  { value: "school", label: "School", hint: "Matric / O-Level" },
+  { value: "college", label: "College", hint: "FSc / A-Level / MDCAT / ECAT" },
+  { value: "university", label: "University", hint: "Undergraduate" },
+];
+
+/** Three short buttons that always fit a phone screen; the exam names show underneath. */
+function LevelPicker({ value, onChange }: { value: Level; onChange: (l: Level) => void }) {
+  const current = LEVELS.find((l) => l.value === value) ?? LEVELS[0];
+  return (
+    <div className="min-w-0 sm:max-w-md">
+      <div
+        role="radiogroup"
+        aria-label="Level"
+        className="grid grid-cols-3 rounded-full border border-border bg-background p-0.5 text-xs"
+      >
+        {LEVELS.map((l) => (
+          <button
+            key={l.value}
+            type="button"
+            role="radio"
+            aria-checked={value === l.value}
+            onClick={() => onChange(l.value)}
+            className={`rounded-full px-2 py-1.5 font-medium transition ${value === l.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+      <p className="mt-1 px-2 text-[11px] text-muted-foreground">{current.hint}</p>
+    </div>
+  );
+}
+
 function MentorChat({
   initialSubject,
   initialPrompt,
@@ -432,53 +466,41 @@ function MentorChat({
 
   return (
     <div className="rounded-2xl border border-border bg-card shadow-sm">
-      <div className="flex flex-wrap items-center gap-3 border-b border-border p-4">
-        <select
-          value={subject}
-          onChange={(e) => setSubject(e.target.value as Subject)}
-          className="rounded-md border border-input bg-background px-3 py-1.5 text-sm"
-        >
-          {SUBJECTS.map((s) => (
-            <option key={s}>{s}</option>
-          ))}
-        </select>
-        <select
-          value={level}
-          onChange={(e) => setLevel(e.target.value as Level)}
-          className="rounded-md border border-input bg-background px-3 py-1.5 text-sm"
-        >
-          <option value="school">School (Matric / O-Level)</option>
-          <option value="college">College (FSc / A-Level / MDCAT / ECAT)</option>
-          <option value="university">University</option>
-        </select>
-        <div className="inline-flex rounded-full border border-border bg-background p-0.5 text-xs">
-          <button
-            onClick={() => setLang("en")}
-            className={`rounded-full px-3 py-1 ${lang === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+      <div className="space-y-3 border-b border-border p-3 sm:p-4">
+        <div className="flex items-center gap-2">
+          <select
+            value={subject}
+            onChange={(e) => setSubject(e.target.value as Subject)}
+            aria-label="Subject"
+            className="min-w-0 flex-1 rounded-md border border-input bg-background px-3 py-1.5 text-sm sm:max-w-xs"
           >
-            EN
-          </button>
-          <button
-            onClick={() => setLang("ur")}
-            className={`rounded-full px-3 py-1 ${lang === "ur" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
-          >
-            اردو
-          </button>
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          {loadingHistory && (
-            <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Loader2 className="h-3 w-3 animate-spin" /> Loading history…
-            </span>
-          )}
-          {!user && <span className="text-xs text-muted-foreground">Saved offline on device</span>}
+            {SUBJECTS.map((s) => (
+              <option key={s}>{s}</option>
+            ))}
+          </select>
+          <div className="inline-flex shrink-0 rounded-full border border-border bg-background p-0.5 text-xs">
+            <button
+              onClick={() => setLang("en")}
+              className={`rounded-full px-3 py-1 ${lang === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            >
+              EN
+            </button>
+            <button
+              onClick={() => setLang("ur")}
+              className={`rounded-full px-3 py-1 ${lang === "ur" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            >
+              اردو
+            </button>
+          </div>
           <button
             type="button"
             onClick={() => setConfirmClear(true)}
-            className="inline-flex items-center gap-1.5 rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-secondary hover:text-foreground"
+            aria-label="Clear history"
             title="Clear saved chats for this subject"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-secondary hover:text-foreground sm:ml-auto sm:w-auto sm:gap-1.5 sm:px-3 sm:text-xs"
           >
-            <Trash2 className="h-3 w-3" /> Clear history
+            <Trash2 className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Clear history</span>
           </button>
           <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
             <AlertDialogContent>
@@ -495,6 +517,18 @@ function MentorChat({
             </AlertDialogContent>
           </AlertDialog>
         </div>
+        <LevelPicker value={level} onChange={setLevel} />
+        {(loadingHistory || !user) && (
+          <div className="text-xs text-muted-foreground">
+            {loadingHistory ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Loader2 className="h-3 w-3 animate-spin" /> Loading history…
+              </span>
+            ) : (
+              "Chats are saved on this device. Sign in to keep them across devices."
+            )}
+          </div>
+        )}
       </div>
       <div ref={scroller} className="h-96 space-y-4 overflow-y-auto p-6">
         {msgs.map((m, i) => (
@@ -657,18 +691,12 @@ function QuizPanel() {
               ))}
             </select>
           </label>
-          <label className="text-xs font-medium text-muted-foreground">
+          <div className="text-xs font-medium text-muted-foreground sm:col-span-2">
             Level
-            <select
-              value={level}
-              onChange={(e) => setLevel(e.target.value as Level)}
-              className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground"
-            >
-              <option value="school">School (Matric / O-Level)</option>
-              <option value="college">College (FSc / A-Level / MDCAT / ECAT)</option>
-              <option value="university">University</option>
-            </select>
-          </label>
+            <div className="mt-1 text-foreground">
+              <LevelPicker value={level} onChange={setLevel} />
+            </div>
+          </div>
           <label className="text-xs font-medium text-muted-foreground">
             Difficulty
             <select
