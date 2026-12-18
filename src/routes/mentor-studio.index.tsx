@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DashboardHeader } from "@/components/DashboardHeader";
-import { BackButton } from "@/components/BackButton";
 import { GroupNav } from "@/components/GroupNav";
 import { MentorWorkspace } from "@/components/MentorWorkspace";
 import { useAuth } from "@/hooks/useAuth";
@@ -45,7 +44,7 @@ function randomClassCode(): string {
 }
 
 function TeacherDashboard() {
-  const { profile, signOut, user } = useAuth();
+  const { profile, user } = useAuth();
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ title: "", class_code: "", grade: "", description: "" });
@@ -157,18 +156,9 @@ function TeacherDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader
-        title="Mentor Studio"
-        role={profile.role}
-        email={profile.email}
-        onSignOut={signOut}
-      />
+      <DashboardHeader title="Mentor Studio" role={profile.role} email={profile.email} />
 
-      <div className="mx-auto max-w-6xl px-6 py-6">
-        <BackButton to="/" />
-      </div>
-
-      <main className="mx-auto max-w-6xl px-6 pb-16">
+      <main className="mx-auto max-w-6xl px-6 pb-16 pt-6">
         <div className="mb-10">
           <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
             Your studio

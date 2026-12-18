@@ -1,9 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DashboardHeader } from "@/components/DashboardHeader";
-import { BackButton } from "@/components/BackButton";
 import { GroupNav } from "@/components/GroupNav";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,8 +26,36 @@ interface EnrolledClass {
   grade: string | null;
 }
 
+function StatCell({
+  icon,
+  label,
+  value,
+  accent,
+}: {
+  icon: ReactNode;
+  label: string;
+  value: string;
+  accent?: boolean;
+}) {
+  return (
+    <div className="min-w-0 px-3 py-3 text-center sm:px-5 sm:text-left">
+      <div
+        className={`flex items-center justify-center gap-1.5 text-[10px] uppercase tracking-wider sm:justify-start sm:text-xs ${accent ? "text-[var(--color-ember)]" : "text-muted-foreground"}`}
+      >
+        {icon}
+        <span className="truncate">{label}</span>
+      </div>
+      <div
+        className={`mt-1 truncate font-display text-xl sm:text-2xl ${accent ? "text-[var(--color-ember)]" : "text-foreground"}`}
+      >
+        {value}
+      </div>
+    </div>
+  );
+}
+
 function StudentDashboard() {
-  const { profile, signOut, refreshProfile, user } = useAuth();
+  const { profile, refreshProfile, user } = useAuth();
   const navigate = useNavigate();
   const [classes, setClasses] = useState<EnrolledClass[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,88 +145,52 @@ function StudentDashboard() {
 
   if (!profile) return null;
 
+  const streakDays = streak ?? profile.current_streak;
+
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader
-        title="Student Home"
-        role={profile.role}
-        email={profile.email}
-        onSignOut={signOut}
-      />
+      <DashboardHeader title="Student Home" role={profile.role} email={profile.email} />
 
-      <div className="mx-auto max-w-6xl px-6 py-6">
-        <BackButton to="/" />
-      </div>
-
-      <main className="mx-auto max-w-6xl px-6 pb-16">
+      <main className="mx-auto max-w-6xl px-6 pb-16 pt-5 sm:pt-8">
         {user && <DailyQuote userId={user.id} />}
-        <div className="mb-10">
-          <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
+        <div className="mb-4 sm:mb-6">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-4xl">
             Hello, {profile.full_name?.trim() || profile.email.split("@")[0]}
           </h1>
-          <p className="mt-2 text-muted-foreground">
+          <p className="mt-1 text-sm text-muted-foreground sm:mt-2 sm:text-base">
             Pick up where you left off, or explore something new today.
           </p>
         </div>
 
-        <div className="mb-8 flex items-center justify-between rounded-2xl border border-border bg-[var(--color-parchment)] p-6">
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-ember)]/15 text-[var(--color-ember)]">
-              <Flame className="h-6 w-6" />
-            </div>
-            <div>
-              <div className="text-xs uppercase tracking-wider text-muted-foreground">
-                Current streak
-              </div>
-              <div className="font-display text-2xl text-foreground">
-                {streak ?? profile.current_streak}{" "}
-                {(streak ?? profile.current_streak) === 1 ? "day" : "days"}
-              </div>
-            </div>
+        <section
+          aria-label="Your progress"
+          className="mb-6 overflow-hidden rounded-2xl border border-border bg-[var(--color-parchment)]"
+        >
+          <div className="grid grid-cols-3 divide-x divide-border">
+            <StatCell
+              icon={<Flame className="h-3.5 w-3.5 shrink-0" />}
+              label="Streak"
+              value={`${streakDays} ${streakDays === 1 ? "day" : "days"}`}
+            />
+            <StatCell
+              icon={<TrendingUp className="h-3.5 w-3.5 shrink-0" />}
+              label="Success"
+              value={analytics.avg === null ? "—" : `${Math.round(analytics.avg)}%`}
+            />
+            <StatCell
+              icon={<AlertCircle className="h-3.5 w-3.5 shrink-0" />}
+              label="Weak areas"
+              value={weakCount === 0 ? "None" : String(weakCount)}
+              accent={weakCount > 0}
+            />
           </div>
-          <div className="hidden text-right sm:block">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">
-              Learning is a habit
-            </div>
-            <div className="text-sm text-foreground">Small steps, every day.</div>
-          </div>
-        </div>
-
-        <GroupNav role={profile.role} />
-
-        <div className="mb-8 grid gap-4 sm:grid-cols-2">
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <div className="mb-2 flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
-              <TrendingUp className="h-4 w-4" /> Success Score
-            </div>
-            {analytics.avg === null ? (
-              <p className="text-sm text-muted-foreground">
-                Submit and get graded work to unlock your predicted success score.
-              </p>
-            ) : (
-              <>
-                <div className="font-display text-4xl text-foreground">
-                  {Math.round(analytics.avg)}%
-                </div>
-                <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--color-parchment)]">
-                  <div
-                    className="h-full rounded-full bg-[var(--color-ember)] transition-all"
-                    style={{ width: `${Math.min(100, Math.max(0, analytics.avg))}%` }}
-                  />
-                </div>
-                <p className="mt-3 text-xs text-muted-foreground">
-                  Based on your graded submissions across all classes.
-                </p>
-              </>
-            )}
-          </div>
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <div className="mb-2 flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
-              <AlertCircle className="h-4 w-4" /> Weak Areas
-            </div>
-            {analytics.weak.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No weak areas detected — keep it up!</p>
-            ) : (
+          {analytics.avg === null && (
+            <p className="border-t border-border px-4 py-2 text-xs text-muted-foreground">
+              Submit and get graded work to unlock your predicted success score.
+            </p>
+          )}
+          {weakCount > 0 && (
+            <div className="border-t border-border bg-card p-3">
               <ul className="space-y-2">
                 {analytics.weak.map((w) => {
                   const title =
@@ -249,9 +240,11 @@ function StudentDashboard() {
                   );
                 })}
               </ul>
-            )}
-          </div>
-        </div>
+            </div>
+          )}
+        </section>
+
+        <GroupNav role={profile.role} />
 
         <div className="grid gap-6 md:grid-cols-2">
           <div className="rounded-2xl border border-border bg-card p-6 shadow-sm">

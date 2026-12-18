@@ -158,7 +158,7 @@ function OutreachCard({
 }
 
 function OutreachPage() {
-  const { profile, signOut } = useAuth();
+  const { profile } = useAuth();
   const { data } = useSuspenseQuery(directoryQuery);
   const { tab, q } = Route.useSearch();
   const active = tab;
@@ -217,12 +217,7 @@ function OutreachPage() {
   );
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader
-        title="Outreach"
-        role={profile?.role}
-        email={profile?.email}
-        onSignOut={signOut}
-      />
+      <DashboardHeader title="Outreach" role={profile?.role} email={profile?.email} />
       <div className="mx-auto max-w-6xl px-6 py-6">
         <BackButton />
       </div>

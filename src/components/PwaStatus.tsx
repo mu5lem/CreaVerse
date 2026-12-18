@@ -20,9 +20,12 @@ export function PwaStatus() {
         <button
           type="button"
           onClick={() => void promptInstall()}
-          className="press inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 sm:px-4"
+          aria-label="Install App"
+          title="Install App"
+          className="press inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-primary text-sm font-medium text-primary-foreground transition hover:opacity-90 sm:w-auto sm:px-4"
         >
-          <Download className="h-4 w-4" aria-hidden /> Install App
+          <Download className="h-4 w-4" aria-hidden />
+          <span className="hidden sm:inline">Install App</span>
         </button>
       )}
     </>

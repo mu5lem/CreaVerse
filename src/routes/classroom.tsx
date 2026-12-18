@@ -73,18 +73,13 @@ function formatCode(c: string) {
 }
 
 function ClassroomPage() {
-  const { user, profile, loading, signOut } = useAuth();
+  const { user, profile, loading } = useAuth();
 
   if (loading) return <BrandedLoader />;
 
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader
-        title="Classroom"
-        role={profile?.role}
-        email={profile?.email}
-        onSignOut={signOut}
-      />
+      <DashboardHeader title="Classroom" role={profile?.role} email={profile?.email} />
       <div className="mx-auto max-w-6xl px-6 py-6">
         <BackButton to="/" />
       </div>

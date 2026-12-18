@@ -91,7 +91,7 @@ function readGuestProgress(): Record<string, ProgressRow> {
 }
 
 function AcademyPage() {
-  const { profile, signOut, user } = useAuth();
+  const { profile, user } = useAuth();
   const [categories, setCategories] = useState<AcademyCategory[] | null>(null);
   const [labels, setLabels] = useState<Record<AcademyLevel, string> | null>(null);
   const [progress, setProgress] = useState<Record<string, ProgressRow>>({});
@@ -232,12 +232,7 @@ function AcademyPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader
-        title="Academy"
-        role={profile?.role}
-        email={profile?.email}
-        onSignOut={signOut}
-      />
+      <DashboardHeader title="Academy" role={profile?.role} email={profile?.email} />
       <div className="mx-auto max-w-5xl px-6 py-6">
         <BackButton />
       </div>

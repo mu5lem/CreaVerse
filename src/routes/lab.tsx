@@ -61,7 +61,7 @@ function mentorPrompt(p: CreaLabAiContextPayload): string {
 }
 
 function LabLayout() {
-  const { profile, signOut, user } = useAuth();
+  const { profile, user } = useAuth();
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const active = path.startsWith("/lab/discussion") ? "discussion" : "lab";
@@ -101,12 +101,7 @@ function LabLayout() {
 
   return (
     <div className="crealab-root min-h-screen bg-background">
-      <DashboardHeader
-        title="CreaLab"
-        role={profile?.role}
-        email={profile?.email}
-        onSignOut={signOut}
-      />
+      <DashboardHeader title="CreaLab" role={profile?.role} email={profile?.email} />
       <div className="mx-auto max-w-[1380px] px-4 sm:px-6 py-6">
         <BackButton to="/" />
       </div>

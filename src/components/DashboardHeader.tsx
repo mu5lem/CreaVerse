@@ -4,7 +4,7 @@ import { FeedbackButton } from "./FeedbackButton";
 import { NotificationsBell } from "./NotificationsBell";
 import { PwaStatus } from "./PwaStatus";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LogOut, ArrowLeft } from "lucide-react";
+import { ArrowLeft, Settings } from "lucide-react";
 
 function homeFor(role: string) {
   if (role === "teacher") return "/mentor-studio";
@@ -12,29 +12,28 @@ function homeFor(role: string) {
   return "/student/dashboard";
 }
 
+const iconButton =
+  "press inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition hover:bg-secondary";
+
 export function DashboardHeader({
   title,
   role,
   email,
-  onSignOut,
 }: {
   title: string;
   role?: string;
   email?: string;
-  onSignOut?: () => void;
 }) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const home = role ? homeFor(role) : "/";
-  // On the user's home dashboard the action is "Sign out".
-  // Anywhere deeper (a feature or section) it becomes "Exit" back to home.
+  // On the user's home dashboard there is nothing to exit to; anywhere deeper
+  // (a feature or section) an "Exit" icon returns to home. Sign out lives in Settings.
   const atHome = pathname === home || pathname === `${home}/`;
 
   return (
     <header className="border-b border-border bg-[var(--color-parchment)]">
-      <div
-        className={`mx-auto grid max-w-6xl gap-3 px-4 py-4 sm:flex sm:justify-between sm:px-6 sm:py-6 ${role ? "grid-cols-[minmax(0,1fr)_auto] items-center" : "grid-cols-1 items-start"}`}
-      >
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-5">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <BookLogo size={32} className="shrink-0 text-[var(--color-ink)] sm:h-9 sm:w-9" />
           <div className="min-w-0">
@@ -46,7 +45,7 @@ export function DashboardHeader({
             </p>
           </div>
         </div>
-        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-3">
+        <div className="flex shrink-0 items-center justify-end gap-1.5 sm:gap-2">
           {role && (
             <div className="hidden text-right md:block">
               <div className="max-w-[180px] truncate text-sm text-foreground">{email}</div>
@@ -57,37 +56,21 @@ export function DashboardHeader({
           )}
           <PwaStatus />
           {role && <NotificationsBell />}
-          <Link
-            to="/settings"
-            aria-label="Settings"
-            className="press inline-flex rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition hover:bg-secondary sm:px-4"
-          >
-            Settings
+          {role && <FeedbackButton />}
+          <Link to="/settings" aria-label="Settings" title="Settings" className={iconButton}>
+            <Settings className="h-4 w-4" />
           </Link>
-          {role ? (
-            <>
-              <FeedbackButton />
-              {atHome ? (
-                <button
-                  onClick={() => onSignOut?.()}
-                  aria-label="Sign out"
-                  className="press inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition hover:bg-secondary sm:px-4"
-                >
-                  <LogOut className="h-4 w-4" />
-                  <span className="hidden sm:inline">Sign out</span>
-                </button>
-              ) : (
-                <button
-                  onClick={() => navigate({ to: home })}
-                  aria-label="Exit to dashboard"
-                  className="press inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-foreground transition hover:bg-secondary sm:px-4"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  <span className="hidden sm:inline">Exit</span>
-                </button>
-              )}
-            </>
-          ) : (
+          {role && !atHome && (
+            <button
+              onClick={() => navigate({ to: home })}
+              aria-label="Exit to dashboard"
+              title="Exit to dashboard"
+              className={iconButton}
+            >
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          )}
+          {!role && (
             <>
               <Link
                 to="/auth"

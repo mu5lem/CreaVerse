@@ -52,7 +52,7 @@ interface Submission {
 
 function AssignmentGrading() {
   const { assignmentId } = Route.useParams();
-  const { profile, signOut } = useAuth();
+  const { profile } = useAuth();
   const [assignment, setAssignment] = useState<Assignment | null>(null);
   const [subs, setSubs] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -243,12 +243,7 @@ function AssignmentGrading() {
 
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader
-        title="Grading"
-        role={profile.role}
-        email={profile.email}
-        onSignOut={signOut}
-      />
+      <DashboardHeader title="Grading" role={profile.role} email={profile.email} />
       <div className="mx-auto max-w-5xl px-6 py-6">
         <BackButton />
       </div>

@@ -67,7 +67,7 @@ export function DailyQuote({ userId }: { userId: string }) {
   };
 
   return (
-    <div className="animate-fade-up mb-6 flex items-start gap-3 rounded-2xl border border-border bg-gradient-to-br from-[var(--color-ember)]/10 to-transparent p-4 shadow-sm">
+    <div className="animate-fade-up mb-4 flex items-start gap-3 rounded-2xl border border-border bg-gradient-to-br from-[var(--color-ember)]/10 to-transparent p-4 shadow-sm">
       <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-ember)]/15 text-[var(--color-ember)]">
         <Quote className="h-4 w-4" />
       </div>

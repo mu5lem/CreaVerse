@@ -85,7 +85,7 @@ interface Msg {
 }
 
 function MentorPage() {
-  const { profile, signOut } = useAuth();
+  const { profile } = useAuth();
   const [tab, setTab] = useState<"chat" | "quiz">("chat");
   const { subject: initialSubject, prompt: initialPrompt } = Route.useSearch();
   useEffect(() => {
@@ -94,12 +94,7 @@ function MentorPage() {
   }, []);
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader
-        title="AI Mentor"
-        role={profile?.role}
-        email={profile?.email}
-        onSignOut={signOut}
-      />
+      <DashboardHeader title="AI Mentor" role={profile?.role} email={profile?.email} />
       <div className="mx-auto max-w-5xl px-6 py-6">
         <BackButton />
       </div>

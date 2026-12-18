@@ -3,7 +3,6 @@ import { useEffect, useState, useCallback } from "react";
 import { toast } from "sonner";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DashboardHeader } from "@/components/DashboardHeader";
-import { BackButton } from "@/components/BackButton";
 import { useAuth, type Role } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Users, GraduationCap, School, Star, Activity, Search, MessagesSquare } from "lucide-react";
@@ -29,7 +28,7 @@ interface Row {
 }
 
 function AdminDashboard() {
-  const { profile, signOut } = useAuth();
+  const { profile } = useAuth();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -110,18 +109,9 @@ function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader
-        title="Admin Console"
-        role={profile.role}
-        email={profile.email}
-        onSignOut={signOut}
-      />
+      <DashboardHeader title="Admin Console" role={profile.role} email={profile.email} />
 
-      <div className="mx-auto max-w-6xl px-6 py-6">
-        <BackButton to="/" />
-      </div>
-
-      <main className="mx-auto max-w-6xl px-6 pb-16">
+      <main className="mx-auto max-w-6xl px-6 pb-16 pt-6">
         <div className="mb-8">
           <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
             Admin Hub

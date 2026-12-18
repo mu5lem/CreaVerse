@@ -88,7 +88,7 @@ interface EnrollmentRequest {
 
 function ClassDetail() {
   const { classCode } = Route.useParams();
-  const { profile, signOut, user } = useAuth();
+  const { profile, user } = useAuth();
   const [cls, setCls] = useState<ClassRow | null>(null);
   const [students, setStudents] = useState<StudentRow[]>([]);
   const [assignments, setAssignments] = useState<Assignment[]>([]);
@@ -410,12 +410,7 @@ function ClassDetail() {
 
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader
-        title="Class"
-        role={profile.role}
-        email={profile.email}
-        onSignOut={signOut}
-      />
+      <DashboardHeader title="Class" role={profile.role} email={profile.email} />
       <div className="mx-auto max-w-6xl px-6 py-6">
         <BackButton to="/mentor-studio" />
       </div>

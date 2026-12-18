@@ -39,7 +39,7 @@ export const Route = createFileRoute("/mind-garden")({
 });
 
 function MindGardenPage() {
-  const { profile, signOut, user } = useAuth();
+  const { profile, user } = useAuth();
   const { tab } = Route.useSearch();
   const [streak, setStreak] = useState(0);
   useEffect(() => {
@@ -64,12 +64,7 @@ function MindGardenPage() {
   const game = tab === "minigame";
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader
-        title="CreaMind"
-        role={profile?.role}
-        email={profile?.email}
-        onSignOut={signOut}
-      />
+      <DashboardHeader title="CreaMind" role={profile?.role} email={profile?.email} />
       <div className="mx-auto max-w-3xl px-6 py-6">
         <BackButton />
       </div>

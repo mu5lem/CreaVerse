@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Bell, KeyRound, Moon, ShieldAlert, Trash2, UserCog } from "lucide-react";
+import { Bell, KeyRound, LogOut, Moon, ShieldAlert, Trash2, UserCog } from "lucide-react";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -167,7 +167,7 @@ function SettingsPage() {
   if (!profile) {
     return (
       <div className="min-h-screen bg-background">
-        <DashboardHeader title="Settings" onSignOut={signOut} />
+        <DashboardHeader title="Settings" />
         <div className="mx-auto max-w-4xl px-6 py-6">
           <BackButton to="/" />
         </div>
@@ -214,12 +214,7 @@ function SettingsPage() {
 
   return (
     <div className="min-h-screen bg-background">
-      <DashboardHeader
-        title="Settings"
-        role={profile.role}
-        email={profile.email}
-        onSignOut={signOut}
-      />
+      <DashboardHeader title="Settings" role={profile.role} email={profile.email} />
       <div className="mx-auto max-w-4xl px-6 py-6">
         <BackButton to={home} />
       </div>
@@ -231,6 +226,22 @@ function SettingsPage() {
           <p className="mt-2 text-muted-foreground">
             Grouped into general app preferences and account & security controls.
           </p>
+        </div>
+
+        <div className="mb-8 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+          <div className="min-w-0">
+            <div className="text-xs uppercase tracking-wider text-muted-foreground">
+              Signed in as
+            </div>
+            <div className="truncate text-sm text-foreground">{profile.email}</div>
+          </div>
+          <button
+            type="button"
+            onClick={() => void signOut()}
+            className="press inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-secondary"
+          >
+            <LogOut className="h-4 w-4" /> Sign out
+          </button>
         </div>
 
         <div className="grid gap-8">
