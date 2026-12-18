@@ -1,8 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
-import { Bell, KeyRound, LogOut, Moon, ShieldAlert, Trash2, UserCog } from "lucide-react";
+import { ChevronDown, KeyRound, LogOut, ShieldAlert, Trash2 } from "lucide-react";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { useConfirm } from "@/components/ConfirmDialog";
@@ -34,6 +34,88 @@ function applyTheme(theme: ThemePref) {
   const dark = theme === "dark" || (theme === "system" && prefersDark);
   document.documentElement.classList.toggle("dark", dark);
   localStorage.setItem("creaverse:theme", theme);
+}
+
+const THEMES: ThemePref[] = ["system", "light", "dark"];
+
+const inputClass =
+  "w-full rounded-lg border border-input bg-background px-3 py-2 text-sm text-foreground";
+
+/** Light / Dark / System as one segmented control that fits any phone width. */
+function ThemeControl({ value, onChange }: { value: ThemePref; onChange: (t: ThemePref) => void }) {
+  return (
+    <div
+      role="radiogroup"
+      aria-label="Appearance"
+      className="grid grid-cols-3 rounded-full border border-border bg-background p-0.5 text-xs"
+    >
+      {THEMES.map((t) => (
+        <button
+          key={t}
+          type="button"
+          role="radio"
+          aria-checked={value === t}
+          onClick={() => onChange(t)}
+          className={`press rounded-full px-3 py-1.5 font-medium capitalize transition ${value === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+        >
+          {t}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function ToggleRow({
+  label,
+  checked,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-3 py-2 text-sm text-foreground">
+      <span>{label}</span>
+      <input
+        type="checkbox"
+        role="switch"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="peer sr-only"
+      />
+      <span
+        aria-hidden
+        className="relative h-5 w-9 shrink-0 rounded-full bg-border transition peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-ring after:absolute after:left-0.5 after:top-0.5 after:h-4 after:w-4 after:rounded-full after:bg-background after:shadow after:transition peer-checked:after:translate-x-4"
+      />
+    </label>
+  );
+}
+
+/** A section that stays folded until the person needs it. */
+function Fold({
+  icon,
+  title,
+  danger,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  danger?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details
+      className={`group rounded-2xl border bg-card shadow-sm ${danger ? "border-destructive/30" : "border-border"}`}
+    >
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-foreground [&::-webkit-details-marker]:hidden">
+        {icon}
+        <span className="flex-1">{title}</span>
+        <ChevronDown className="h-4 w-4 text-muted-foreground transition group-open:rotate-180" />
+      </summary>
+      <div className="border-t border-border px-4 py-4">{children}</div>
+    </details>
+  );
 }
 
 function SettingsPage() {
@@ -73,15 +155,6 @@ function SettingsPage() {
       grade: true,
       ...(rawProfile.notification_preferences ?? {}),
     });
-  }, [profile]);
-
-  const home = useMemo(() => {
-    if (!profile) return "/";
-    return profile.role === "teacher"
-      ? "/mentor-studio"
-      : profile.role === "admin"
-        ? "/admin/dashboard"
-        : "/student/dashboard";
   }, [profile]);
 
   const saveProfile = async () => {
@@ -168,42 +241,26 @@ function SettingsPage() {
     return (
       <div className="min-h-screen bg-background">
         <DashboardHeader title="Settings" />
-        <div className="mx-auto max-w-4xl px-6 py-6">
+        <main className="mx-auto max-w-2xl px-4 pb-12 pt-4 sm:px-6">
           <BackButton to="/" />
-        </div>
-        <main className="mx-auto max-w-4xl px-6 pb-16">
-          <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
-            Settings
-          </h1>
-          <p className="mt-2 text-muted-foreground">
+          <p className="mb-4 mt-4 text-sm text-muted-foreground">
             Choose how CreaVerse looks on this device. You can use the learning features without an
             account; Classroom requires one.
           </p>
-          <section className="mt-8 rounded-2xl border border-border bg-card p-6 shadow-sm">
-            <div className="mb-4 flex items-center gap-2">
-              <Moon className="h-4 w-4 text-muted-foreground" />
-              <h2 className="font-display text-xl text-foreground">Appearance</h2>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {(["system", "light", "dark"] as ThemePref[]).map((choice) => (
-                <button
-                  key={choice}
-                  type="button"
-                  onClick={() => {
-                    setTheme(choice);
-                    applyTheme(choice);
-                  }}
-                  className={`press rounded-full border px-4 py-2 text-sm capitalize transition ${theme === choice ? "border-[var(--color-ember)] bg-[var(--color-ember)]/10 text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
-                >
-                  {choice}
-                </button>
-              ))}
-            </div>
+          <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+            <div className="mb-2 text-sm font-medium text-foreground">Appearance</div>
+            <ThemeControl
+              value={theme}
+              onChange={(t) => {
+                setTheme(t);
+                applyTheme(t);
+              }}
+            />
           </section>
           <Link
             to="/auth"
             search={{ mode: "signup" }}
-            className="mt-6 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+            className="mt-5 inline-flex rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
           >
             Create an account for Classroom
           </Link>
@@ -215,22 +272,10 @@ function SettingsPage() {
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Settings" role={profile.role} email={profile.email} />
-      <div className="mx-auto max-w-4xl px-6 py-6">
-        <BackButton to={home} />
-      </div>
-      <main className="mx-auto max-w-4xl px-6 pb-16">
-        <div className="mb-8">
-          <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
-            Settings
-          </h1>
-          <p className="mt-2 text-muted-foreground">
-            Grouped into general app preferences and account & security controls.
-          </p>
-        </div>
-
-        <div className="mb-8 flex items-center justify-between gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm">
+      <main className="mx-auto max-w-2xl space-y-3 px-4 pb-12 pt-4 sm:px-6">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3 shadow-sm">
           <div className="min-w-0">
-            <div className="text-xs uppercase tracking-wider text-muted-foreground">
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
               Signed in as
             </div>
             <div className="truncate text-sm text-foreground">{profile.email}</div>
@@ -238,188 +283,132 @@ function SettingsPage() {
           <button
             type="button"
             onClick={() => void signOut()}
-            className="press inline-flex shrink-0 items-center gap-2 rounded-full border border-border bg-background px-4 py-2 text-sm font-medium text-foreground transition hover:bg-secondary"
+            className="press inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-sm font-medium text-foreground transition hover:bg-secondary"
           >
             <LogOut className="h-4 w-4" /> Sign out
           </button>
         </div>
 
-        <div className="grid gap-8">
-          <div>
-            <h2 className="mb-3 font-display text-2xl font-semibold text-foreground">
-              General App Settings
-            </h2>
-            <p className="mb-4 text-sm text-muted-foreground">
-              Appearance and notification preferences for the whole app.
-            </p>
-            <div className="grid gap-5">
-              <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-                <div className="mb-4 flex items-center gap-2">
-                  <Moon className="h-4 w-4 text-muted-foreground" />
-                  <h3 className="font-display text-xl text-foreground">Appearance</h3>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {(["system", "light", "dark"] as ThemePref[]).map((t) => (
-                    <button
-                      key={t}
-                      type="button"
-                      onClick={() => {
-                        setTheme(t);
-                        applyTheme(t);
-                      }}
-                      className={`press rounded-full border px-4 py-2 text-sm capitalize transition ${theme === t ? "border-[var(--color-ember)] bg-[var(--color-ember)]/10 text-foreground" : "border-border text-muted-foreground hover:text-foreground"}`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-              </section>
-
-              <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-                <div className="mb-4 flex items-center gap-2">
-                  <Bell className="h-4 w-4 text-muted-foreground" />
-                  <h3 className="font-display text-xl text-foreground">Notifications</h3>
-                </div>
-                <div className="grid gap-2 sm:grid-cols-3">
-                  {[
-                    ["assignment", "New assignments"],
-                    ["submission", "Student submissions"],
-                    ["grade", "Grades & feedback"],
-                  ].map(([key, label]) => (
-                    <label
-                      key={key}
-                      className="flex items-center justify-between rounded-lg border border-border bg-background px-3 py-2 text-sm"
-                    >
-                      <span>{label}</span>
-                      <input
-                        type="checkbox"
-                        checked={prefs[key as keyof typeof prefs]}
-                        onChange={(e) => setPrefs({ ...prefs, [key]: e.target.checked })}
-                      />
-                    </label>
-                  ))}
-                </div>
-              </section>
-            </div>
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+          <div className="mb-2 text-sm font-medium text-foreground">Appearance</div>
+          <ThemeControl
+            value={theme}
+            onChange={(t) => {
+              setTheme(t);
+              applyTheme(t);
+            }}
+          />
+          <div className="mb-1 mt-4 text-sm font-medium text-foreground">Notifications</div>
+          <div className="divide-y divide-border">
+            <ToggleRow
+              label="New assignments"
+              checked={prefs.assignment}
+              onChange={(v) => setPrefs({ ...prefs, assignment: v })}
+            />
+            <ToggleRow
+              label="Student submissions"
+              checked={prefs.submission}
+              onChange={(v) => setPrefs({ ...prefs, submission: v })}
+            />
+            <ToggleRow
+              label="Grades & feedback"
+              checked={prefs.grade}
+              onChange={(v) => setPrefs({ ...prefs, grade: v })}
+            />
           </div>
+        </section>
 
-          <div>
-            <h2 className="mb-3 font-display text-2xl font-semibold text-foreground">
-              Account Settings
-            </h2>
-            <p className="mb-4 text-sm text-muted-foreground">
-              Your profile, sign-in security, and account lifecycle.
-            </p>
-            <div className="grid gap-5">
-              <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-                <div className="mb-4 flex items-center gap-2">
-                  <UserCog className="h-4 w-4 text-muted-foreground" />
-                  <h3 className="font-display text-xl text-foreground">Profile</h3>
-                </div>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <input
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    placeholder="Full name"
-                    className="rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                  <input
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="Phone"
-                    className="rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                </div>
-              </section>
-
-              <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-                <div className="mb-4 flex items-center gap-2">
-                  <KeyRound className="h-4 w-4 text-muted-foreground" />
-                  <h3 className="font-display text-xl text-foreground">Change password</h3>
-                </div>
-                <p className="mb-3 text-xs text-muted-foreground">
-                  Enter your current password to authorize the change, then set a new one.
-                </p>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <input
-                    type="password"
-                    autoComplete="current-password"
-                    value={currentPassword}
-                    onChange={(e) => setCurrentPassword(e.target.value)}
-                    placeholder="Current password"
-                    className="rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    placeholder="New password"
-                    className="rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                  <input
-                    type="password"
-                    autoComplete="new-password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Confirm new password"
-                    className="rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                </div>
-                <div className="mt-3">
-                  <button
-                    type="button"
-                    onClick={changePassword}
-                    disabled={changingPw}
-                    className="press rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
-                  >
-                    {changingPw ? "Updating…" : "Update password"}
-                  </button>
-                </div>
-              </section>
-
-              <section className="rounded-2xl border border-destructive/30 bg-card p-6 shadow-sm">
-                <div className="mb-4 flex items-center gap-2">
-                  <ShieldAlert className="h-4 w-4 text-destructive" />
-                  <h3 className="font-display text-xl text-foreground">Danger zone</h3>
-                </div>
-                <div className="flex flex-wrap gap-3">
-                  <button
-                    type="button"
-                    onClick={deactivate}
-                    className="press inline-flex items-center gap-2 rounded-full border border-destructive/40 px-5 py-2 text-sm font-medium text-destructive"
-                  >
-                    <ShieldAlert className="h-4 w-4" /> Deactivate account
-                  </button>
-                  <button
-                    type="button"
-                    onClick={removePermanently}
-                    className="press inline-flex items-center gap-2 rounded-full bg-destructive px-5 py-2 text-sm font-medium text-destructive-foreground"
-                  >
-                    <Trash2 className="h-4 w-4" /> Delete forever
-                  </button>
-                </div>
-              </section>
-            </div>
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+          <div className="mb-2 text-sm font-medium text-foreground">Profile</div>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              placeholder="Full name"
+              aria-label="Full name"
+              className={inputClass}
+            />
+            <input
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="Phone"
+              aria-label="Phone"
+              inputMode="tel"
+              className={inputClass}
+            />
           </div>
+          <button
+            type="button"
+            onClick={saveProfile}
+            disabled={saving}
+            className="press mt-3 w-full rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60 sm:w-auto"
+          >
+            {saving ? "Saving…" : "Save settings"}
+          </button>
+        </section>
 
-          <div className="flex flex-wrap gap-3">
+        <Fold icon={<KeyRound className="h-4 w-4 text-muted-foreground" />} title="Change password">
+          <div className="grid gap-2">
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              placeholder="Current password"
+              aria-label="Current password"
+              className={inputClass}
+            />
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              placeholder="New password"
+              aria-label="New password"
+              className={inputClass}
+            />
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              placeholder="Confirm new password"
+              aria-label="Confirm new password"
+              className={inputClass}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={changePassword}
+            disabled={changingPw}
+            className="press mt-3 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground disabled:opacity-60"
+          >
+            {changingPw ? "Updating…" : "Update password"}
+          </button>
+        </Fold>
+
+        <Fold
+          icon={<ShieldAlert className="h-4 w-4 text-destructive" />}
+          title="Danger zone"
+          danger
+        >
+          <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={saveProfile}
-              disabled={saving}
-              className="press rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground disabled:opacity-60"
+              onClick={deactivate}
+              className="press inline-flex items-center gap-2 rounded-full border border-destructive/40 px-4 py-2 text-sm font-medium text-destructive"
             >
-              {saving ? "Saving…" : "Save settings"}
+              <ShieldAlert className="h-4 w-4" /> Deactivate account
             </button>
-            <Link
-              to={home}
-              className="press rounded-full border border-border px-6 py-3 text-sm font-medium text-foreground"
+            <button
+              type="button"
+              onClick={removePermanently}
+              className="press inline-flex items-center gap-2 rounded-full bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground"
             >
-              Back to dashboard
-            </Link>
+              <Trash2 className="h-4 w-4" /> Delete forever
+            </button>
           </div>
-        </div>
+        </Fold>
       </main>
     </div>
   );
