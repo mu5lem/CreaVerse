@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { MessageSquare, Star, X } from "lucide-react";
+import { MessageSquare, Star } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 
 // Show the auto feedback prompt only after the user has spent real time in
 // the app — never on first signup / first open. Rules:
@@ -130,34 +131,17 @@ export function FeedbackButton() {
         <MessageSquare className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
         <span className="hidden sm:inline">Feedback</span>
       </button>
-      {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
-          onClick={() => setOpen(false)}
-        >
-          <form
-            onSubmit={submit}
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-xl"
-          >
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="font-display text-xl text-foreground">
-                {mode === "auto" ? "How's CreaVerse going?" : "Share your feedback"}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            {mode === "auto" && (
-              <p className="mb-3 text-xs text-muted-foreground">
-                We check in every few days. You can silence this popup below — the Feedback button
-                up top will still work.
-              </p>
-            )}
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl bg-card p-5 sm:p-6">
+          <form onSubmit={submit}>
+            <DialogTitle className="mb-1 pr-6 font-display text-xl font-normal leading-tight text-foreground">
+              {mode === "auto" ? "How's CreaVerse going?" : "Share your feedback"}
+            </DialogTitle>
+            <DialogDescription className="mb-3 text-xs">
+              {mode === "auto"
+                ? "We check in every few days. You can silence this popup below — the Feedback button up top will still work."
+                : "Rate your experience and tell us what to improve."}
+            </DialogDescription>
             <div className="mb-4 flex gap-1">
               {[1, 2, 3, 4, 5].map((n) => (
                 <button
@@ -212,8 +196,8 @@ export function FeedbackButton() {
               )}
             </div>
           </form>
-        </div>
-      )}
+        </DialogContent>
+      </Dialog>
     </>
   );
 }
