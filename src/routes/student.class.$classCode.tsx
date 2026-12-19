@@ -5,6 +5,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { useAuth } from "@/hooks/useAuth";
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { supabase } from "@/integrations/supabase/client";
 import { Upload, FileText, LogOut, Sparkles } from "lucide-react";
 import { mentorPromptFor, mentorSubjectFor } from "@/lib/academy-utils";
@@ -77,7 +78,6 @@ function StudentClass() {
 
   const load = useCallback(async () => {
     if (!user) return;
-    setLoading(true);
     const [{ data: c }, { data: asn }, { data: subs }, { data: enr }, { data: reqs }] =
       await Promise.all([
         supabase.from("classes").select("*").eq("class_code", classCode).maybeSingle(),
@@ -125,6 +125,13 @@ function StudentClass() {
   useEffect(() => {
     load();
   }, [load]);
+  useLiveRefresh(load, [
+    "classes",
+    "assignments",
+    "submissions",
+    "enrollments",
+    "enrollment_requests",
+  ]);
 
   // Hydrate submission draft notes from localStorage once assignments are known.
   const draftsKey = `draft:submissions:${classCode}`;

@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Copy, Globe, Lock, Inbox } from "lucide-react";
+import { Copy, Globe, Lock, Inbox, Settings2 } from "lucide-react";
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 
 interface Workspace {
@@ -33,6 +41,7 @@ export function MentorWorkspace({ userId }: { userId: string }) {
   const [saving, setSaving] = useState(false);
   const [reqs, setReqs] = useState<JoinReq[]>([]);
   const [busy, setBusy] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
 
   const load = useCallback(async () => {
     const { data } = await supabase
@@ -80,6 +89,7 @@ export function MentorWorkspace({ userId }: { userId: string }) {
   useEffect(() => {
     load();
   }, [load]);
+  useLiveRefresh(load, ["class_join_requests", "mentor_workspaces"]);
 
   const save = async () => {
     setSaving(true);
@@ -91,6 +101,7 @@ export function MentorWorkspace({ userId }: { userId: string }) {
     setSaving(false);
     if (error) return toast.error(error.message);
     toast.success("Workspace saved");
+    setEditing(false);
     await load();
   };
 
@@ -106,19 +117,24 @@ export function MentorWorkspace({ userId }: { userId: string }) {
   if (!loaded) return null;
 
   return (
-    <div className="mb-8 space-y-6">
+    <div className="mb-6 space-y-4">
       {ws ? (
-        <section className="rounded-2xl border border-[var(--color-ember)]/40 bg-card p-6 shadow-sm">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h2 className="font-display text-xl text-foreground">Your workspace</h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Share this code with students.{" "}
-                {ws.visibility === "public"
-                  ? "Your classroom is also listed publicly."
-                  : "Your classroom is private: only people with the code can find it."}
-              </p>
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[var(--color-ember)]/40 bg-card p-4 shadow-sm">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span className="font-medium text-foreground">Your workspace</span>·
+              <span className="inline-flex items-center gap-1">
+                {ws.visibility === "public" ? (
+                  <Globe className="h-3 w-3" />
+                ) : (
+                  <Lock className="h-3 w-3" />
+                )}
+                {ws.visibility === "public" ? "Public" : "Private"}
+              </span>
             </div>
+            <div className="mt-0.5 truncate font-display text-lg text-foreground">{ws.subject}</div>
+          </div>
+          <div className="flex items-center gap-2">
             <button
               onClick={() => {
                 navigator.clipboard?.writeText(ws.workspace_code).then(
@@ -126,90 +142,24 @@ export function MentorWorkspace({ userId }: { userId: string }) {
                   () => toast.error("Could not copy"),
                 );
               }}
-              className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-4 py-2 font-mono text-lg tracking-widest text-foreground"
+              className="inline-flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-1.5 font-mono text-sm tracking-widest text-foreground"
               aria-label="Copy workspace code"
+              title="Share this code with students"
             >
-              {formatCode(ws.workspace_code)} <Copy className="h-4 w-4" />
+              {formatCode(ws.workspace_code)} <Copy className="h-3.5 w-3.5" />
+            </button>
+            <button
+              onClick={() => setEditing(true)}
+              aria-label="Workspace settings"
+              title="Workspace settings"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background text-foreground transition hover:bg-secondary"
+            >
+              <Settings2 className="h-4 w-4" />
             </button>
           </div>
-
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            <label className="block text-sm">
-              <span className="font-medium text-foreground">Subject or field</span>
-              <input
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                maxLength={80}
-                className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-              />
-            </label>
-            <fieldset>
-              <legend className="text-sm font-medium text-foreground">Who can find you?</legend>
-              <div className="mt-1 flex gap-2">
-                {(["public", "private"] as const).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => setVisibility(v)}
-                    className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                      visibility === v
-                        ? "border-[var(--color-ember)] bg-[var(--color-parchment)] text-foreground"
-                        : "border-border text-muted-foreground"
-                    }`}
-                  >
-                    {v === "public" ? <Globe className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
-                    {v === "public" ? "Public" : "Private"}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
-          </div>
-
-          <div className="mt-5">
-            <div className="text-sm font-medium text-foreground">
-              Questions students answer when asking to join (optional, up to 5)
-            </div>
-            <ul className="mt-2 space-y-2">
-              {questions.map((q, i) => (
-                <li key={i} className="flex gap-2">
-                  <input
-                    value={q}
-                    onChange={(e) =>
-                      setQuestions((qs) => qs.map((v, j) => (j === i ? e.target.value : v)))
-                    }
-                    maxLength={200}
-                    placeholder="e.g. Which grade are you in?"
-                    className="flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                  />
-                  <button
-                    onClick={() => setQuestions((qs) => qs.filter((_, j) => j !== i))}
-                    className="rounded-lg border border-border px-3 text-sm text-muted-foreground"
-                    aria-label="Remove question"
-                  >
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-            {questions.length < 5 && (
-              <button
-                onClick={() => setQuestions((qs) => [...qs, ""])}
-                className="mt-2 text-sm font-medium text-[var(--color-ember)] underline-offset-4 hover:underline"
-              >
-                Add a question
-              </button>
-            )}
-          </div>
-          <button
-            onClick={save}
-            disabled={saving}
-            className="mt-5 rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-60"
-          >
-            {saving ? "Saving…" : "Save workspace"}
-          </button>
         </section>
       ) : (
-        <section className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground shadow-sm">
+        <section className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground shadow-sm">
           Your account has mentor access but no workspace code yet. Contact an admin, or{" "}
           <Link to="/classroom" className="text-foreground underline">
             open Classroom
@@ -218,19 +168,15 @@ export function MentorWorkspace({ userId }: { userId: string }) {
         </section>
       )}
 
-      <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
-        <h2 className="flex items-center gap-2 font-display text-xl text-foreground">
-          <Inbox className="h-5 w-5" /> Join requests
-          {reqs.length > 0 && (
+      {reqs.length > 0 && (
+        <section className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+          <h2 className="flex items-center gap-2 font-display text-lg text-foreground">
+            <Inbox className="h-4 w-4" /> Join requests
             <span className="rounded-full bg-primary px-2 text-xs text-primary-foreground">
               {reqs.length}
             </span>
-          )}
-        </h2>
-        {reqs.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">No requests waiting.</p>
-        ) : (
-          <ul className="mt-4 divide-y divide-border">
+          </h2>
+          <ul className="mt-2 divide-y divide-border">
             {reqs.map((r) => (
               <li key={r.id} className="space-y-2 py-3 text-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -270,8 +216,90 @@ export function MentorWorkspace({ userId }: { userId: string }) {
               </li>
             ))}
           </ul>
-        )}
-      </section>
+        </section>
+      )}
+
+      <Dialog open={editing} onOpenChange={setEditing}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Workspace settings</DialogTitle>
+            <DialogDescription>
+              Your subject, who can find you, and the questions students answer to join.
+            </DialogDescription>
+          </DialogHeader>
+          <label className="block text-sm">
+            <span className="font-medium text-foreground">Subject or field</span>
+            <input
+              value={subject}
+              onChange={(e) => setSubject(e.target.value)}
+              maxLength={80}
+              className="mt-1 w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+            />
+          </label>
+          <fieldset>
+            <legend className="text-sm font-medium text-foreground">Who can find you?</legend>
+            <div className="mt-1 flex gap-2">
+              {(["public", "private"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setVisibility(v)}
+                  className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm ${
+                    visibility === v
+                      ? "border-[var(--color-ember)] bg-[var(--color-parchment)] text-foreground"
+                      : "border-border text-muted-foreground"
+                  }`}
+                >
+                  {v === "public" ? <Globe className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+                  {v === "public" ? "Public" : "Private"}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <div>
+            <div className="text-sm font-medium text-foreground">
+              Questions students answer when asking to join (optional, up to 5)
+            </div>
+            <ul className="mt-2 space-y-2">
+              {questions.map((q, i) => (
+                <li key={i} className="flex gap-2">
+                  <input
+                    value={q}
+                    onChange={(e) =>
+                      setQuestions((qs) => qs.map((v, j) => (j === i ? e.target.value : v)))
+                    }
+                    maxLength={200}
+                    placeholder="e.g. Which grade are you in?"
+                    className="min-w-0 flex-1 rounded-lg border border-input bg-background px-3 py-2 text-sm"
+                  />
+                  <button
+                    onClick={() => setQuestions((qs) => qs.filter((_, j) => j !== i))}
+                    className="rounded-lg border border-border px-3 text-sm text-muted-foreground"
+                    aria-label="Remove question"
+                  >
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {questions.length < 5 && (
+              <button
+                onClick={() => setQuestions((qs) => [...qs, ""])}
+                className="mt-2 text-sm font-medium text-[var(--color-ember)] underline-offset-4 hover:underline"
+              >
+                Add a question
+              </button>
+            )}
+          </div>
+          <button
+            onClick={save}
+            disabled={saving}
+            className="w-full rounded-full bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-60"
+          >
+            {saving ? "Saving…" : "Save workspace"}
+          </button>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

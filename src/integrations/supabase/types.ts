@@ -1079,6 +1079,14 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      admin_promote_to_mentor: {
+        Args: {
+          _subject: string;
+          _user_id: string;
+          _visibility?: string;
+        };
+        Returns: Json;
+      };
       admin_set_user_status: {
         Args: {
           new_is_suspended: boolean;

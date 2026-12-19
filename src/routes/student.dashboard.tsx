@@ -5,6 +5,8 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { GroupNav } from "@/components/GroupNav";
 import { useAuth } from "@/hooks/useAuth";
+import { gradeScore } from "@/lib/grades";
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { supabase } from "@/integrations/supabase/client";
 import { brand } from "@/lib/brand";
 import type { AcademyCategory } from "@/lib/academy-data";
@@ -73,7 +75,6 @@ function StudentDashboard() {
 
   const load = useCallback(async () => {
     if (!user) return;
-    setLoading(true);
     const { data: enr } = await supabase
       .from("enrollments")
       .select("class_code")
@@ -105,17 +106,14 @@ function StudentDashboard() {
   useEffect(() => {
     load();
   }, [load]);
+  useLiveRefresh(load, ["enrollments", "classes", "submissions"]);
 
   // Predictive analytics: parse numeric grades, compute overall + per-class avg
   const analytics = useMemo(() => {
     const numeric = grades
       .map((g) => {
-        if (!g.grade) return null;
-        const m = g.grade.match(/(\d+(?:\.\d+)?)/);
-        if (!m) return null;
-        const val = parseFloat(m[1]);
-        // Normalize: if looks like /10 scale
-        return { class_code: g.class_code, score: val > 10 ? val : val * 10 };
+        const score = gradeScore(g.grade);
+        return score === null ? null : { class_code: g.class_code, score };
       })
       .filter((x): x is { class_code: string; score: number } => x !== null);
     if (numeric.length === 0)

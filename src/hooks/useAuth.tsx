@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -59,6 +60,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [profileTick, setProfileTick] = useState(0);
+  // Once a profile is on screen, reloads happen quietly in the background (no full-page loader).
+  const profileShown = useRef(false);
 
   // Auth state listener + initial session
   useEffect(() => {
@@ -84,12 +87,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Load profile whenever user changes
   useEffect(() => {
     if (!user) {
+      profileShown.current = false;
       setProfile(null);
       setLoading(false);
       return;
     }
     let cancelled = false;
-    setLoading(true);
+    if (!profileShown.current) setLoading(true);
     setError(null);
     (async () => {
       // Retry generously in case the auth trigger that creates the profile row
@@ -108,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           return;
         }
         if (data) {
+          profileShown.current = true;
           setProfile(data as Profile);
           setLoading(false);
           return;
@@ -123,6 +128,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true;
     };
   }, [user, profileTick]);
+
+  // Live profile: a role change (mentor approved, admin promotion), suspension or edit made
+  // elsewhere shows on this screen immediately.
+  useEffect(() => {
+    if (!user) return;
+    const channel = supabase
+      .channel(`profile:${user.id}`)
+      .on(
+        "postgres_changes",
+        { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` },
+        (payload) => setProfile((prev) => (prev ? { ...prev, ...(payload.new as Profile) } : prev)),
+      )
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user]);
 
   const retry = useCallback(() => setProfileTick((n) => n + 1), []);
   const refreshProfile = useCallback(async () => {

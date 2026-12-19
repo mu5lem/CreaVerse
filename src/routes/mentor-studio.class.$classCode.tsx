@@ -6,6 +6,8 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { useAuth } from "@/hooks/useAuth";
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
+import { AT_RISK_BELOW, gradeScore } from "@/lib/grades";
 import { supabase } from "@/integrations/supabase/client";
 import {
   FileText,
@@ -16,12 +18,20 @@ import {
   CalendarIcon,
   Pencil,
   Trash2,
+  AlertTriangle,
 } from "lucide-react";
 import { ClassChat } from "@/components/ClassChat";
 import { LinkPreview } from "@/components/LinkPreview";
 import { AcademyPicker } from "@/components/AcademyPicker";
 import { DirectMessagePanel } from "@/components/DirectMessagePanel";
 import { Calendar } from "@/components/ui/calendar";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import {
@@ -123,11 +133,12 @@ function ClassDetail() {
   const [reportStudent, setReportStudent] = useState<StudentRow | null>(null);
   const [requests, setRequests] = useState<EnrollmentRequest[]>([]);
   const [suspendedMap, setSuspendedMap] = useState<Record<string, boolean>>({});
+  const [atRisk, setAtRisk] = useState<{ student_id: string; name: string; avg: number }[]>([]);
+  const [riskOpen, setRiskOpen] = useState(false);
   const navigate = useNavigate();
 
   const load = useCallback(async () => {
     if (!user) return;
-    setLoading(true);
     const [{ data: c }, { data: enr }, { data: asn }, { data: reqs }] = await Promise.all([
       supabase
         .from("classes")
@@ -202,12 +213,42 @@ function ClassDetail() {
         return { ...r, student_email: p?.email ?? null, student_name: p?.full_name ?? null };
       }),
     );
+
+    // Students in THIS class averaging below the pass line.
+    const assignmentIds = (asn ?? []).map((a) => a.id);
+    const enrolled = new Set(enrRows.map((e) => e.student_id));
+    const scores = new Map<string, number[]>();
+    if (assignmentIds.length > 0 && enrolled.size > 0) {
+      const { data: subs } = await supabase
+        .from("submissions")
+        .select("student_id, grade")
+        .in("assignment_id", assignmentIds);
+      (subs ?? []).forEach((sub) => {
+        const score = gradeScore(sub.grade);
+        if (score === null || !enrolled.has(sub.student_id)) return;
+        scores.set(sub.student_id, [...(scores.get(sub.student_id) ?? []), score]);
+      });
+    }
+    setAtRisk(
+      [...scores.entries()]
+        .map(([student_id, arr]) => {
+          const p = profMap.get(student_id);
+          return {
+            student_id,
+            name: p?.full_name?.trim() || p?.email || student_id,
+            avg: arr.reduce((a, b) => a + b, 0) / arr.length,
+          };
+        })
+        .filter((r) => r.avg < AT_RISK_BELOW)
+        .sort((a, b) => a.avg - b.avg),
+    );
     setLoading(false);
   }, [user, classCode]);
 
   useEffect(() => {
     load();
   }, [load]);
+  useLiveRefresh(load, ["enrollments", "enrollment_requests", "assignments", "submissions"]);
 
   const createAssignment = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -434,7 +475,17 @@ function ClassDetail() {
                 {cls.grade && <p className="mt-1 text-sm text-muted-foreground">{cls.grade}</p>}
                 {cls.description && <p className="mt-2 text-muted-foreground">{cls.description}</p>}
               </div>
-              <div className="flex shrink-0 gap-2">
+              <div className="flex shrink-0 flex-wrap justify-end gap-2">
+                {atRisk.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setRiskOpen(true)}
+                    title="Students averaging below 60%"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[var(--color-ember)]/60 bg-[var(--color-ember)]/10 px-3 py-1.5 text-xs font-medium text-[var(--color-ember)] transition hover:bg-[var(--color-ember)]/20"
+                  >
+                    <AlertTriangle className="h-3.5 w-3.5" /> {atRisk.length} at risk
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={openEditClass}
@@ -1008,6 +1059,32 @@ function ClassDetail() {
           </div>
         </div>
       )}
+
+      <Dialog open={riskOpen} onOpenChange={setRiskOpen}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-2xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-[var(--color-ember)]" /> Students at risk
+            </DialogTitle>
+            <DialogDescription>
+              In this class, averaging below {AT_RISK_BELOW}% on graded work.
+            </DialogDescription>
+          </DialogHeader>
+          <ul className="divide-y divide-border">
+            {atRisk.map((r) => (
+              <li
+                key={r.student_id}
+                className="flex items-center justify-between gap-3 py-2 text-sm"
+              >
+                <span className="min-w-0 truncate text-foreground">{r.name}</span>
+                <span className="shrink-0 rounded-full bg-destructive/10 px-2.5 py-0.5 text-xs font-medium text-destructive">
+                  {Math.round(r.avg)}%
+                </span>
+              </li>
+            ))}
+          </ul>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={deleteClassOpen} onOpenChange={(o) => !o && setDeleteClassOpen(false)}>
         <AlertDialogContent>

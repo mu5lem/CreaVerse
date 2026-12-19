@@ -8,6 +8,15 @@ import { supabase } from "@/integrations/supabase/client";
 import { Users, GraduationCap, School, Star, Activity, Search, MessagesSquare } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/admin/dashboard")({
   component: () => (
@@ -39,7 +48,6 @@ function AdminDashboard() {
   >([]);
 
   const load = useCallback(async () => {
-    setLoading(true);
     const { data, error } = await supabase
       .from("profiles")
       .select("id, email, role, is_suspended, full_name, username, school")
@@ -79,6 +87,9 @@ function AdminDashboard() {
   useEffect(() => {
     load();
   }, [load]);
+  useLiveRefresh(load, ["profiles", "mentor_applications"]);
+
+  const [promoting, setPromoting] = useState<Row | null>(null);
 
   const setStatus = async (r: Row, next: { role?: Role; is_suspended?: boolean }) => {
     setBusyId(r.id);
@@ -230,13 +241,24 @@ function AdminDashboard() {
                         )}
                       </td>
                       <td className="px-4 py-3">
-                        <button
-                          disabled={busyId === r.id || r.id === profile.id}
-                          onClick={() => setStatus(r, { is_suspended: !r.is_suspended })}
-                          className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition hover:bg-secondary disabled:opacity-60"
-                        >
-                          {r.is_suspended ? "Activate" : "Suspend"}
-                        </button>
+                        <div className="flex flex-wrap gap-2">
+                          {r.role === "student" && (
+                            <button
+                              disabled={busyId === r.id}
+                              onClick={() => setPromoting(r)}
+                              className="rounded-full bg-primary px-3 py-1 text-xs font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+                            >
+                              Make mentor
+                            </button>
+                          )}
+                          <button
+                            disabled={busyId === r.id || r.id === profile.id}
+                            onClick={() => setStatus(r, { is_suspended: !r.is_suspended })}
+                            className="rounded-full border border-border bg-background px-3 py-1 text-xs font-medium text-foreground transition hover:bg-secondary disabled:opacity-60"
+                          >
+                            {r.is_suspended ? "Activate" : "Suspend"}
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -284,7 +306,102 @@ function AdminDashboard() {
           )}
         </div>
       </main>
+      <PromoteDialog
+        target={promoting}
+        onClose={() => setPromoting(null)}
+        onDone={() => {
+          setPromoting(null);
+          void load();
+        }}
+      />
     </div>
+  );
+}
+
+/** Admin promotes a student straight to mentor, with no request needed. */
+function PromoteDialog({
+  target,
+  onClose,
+  onDone,
+}: {
+  target: Row | null;
+  onClose: () => void;
+  onDone: () => void;
+}) {
+  const [subject, setSubject] = useState("");
+  const [visibility, setVisibility] = useState<"public" | "private">("public");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (target) {
+      setSubject("");
+      setVisibility("public");
+    }
+  }, [target]);
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!target) return;
+    setBusy(true);
+    const { error } = await supabase.rpc("admin_promote_to_mentor", {
+      _user_id: target.id,
+      _subject: subject,
+      _visibility: visibility,
+    });
+    setBusy(false);
+    if (error) return toast.error(error.message);
+    toast.success("They are now a mentor. Their screen updates right away.");
+    onDone();
+  };
+
+  return (
+    <Dialog open={!!target} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl">
+        <form onSubmit={submit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>Make mentor</DialogTitle>
+            <DialogDescription>
+              {target?.full_name || target?.username || target?.email} gets a mentor workspace and a
+              first classroom immediately.
+            </DialogDescription>
+          </DialogHeader>
+          <input
+            required
+            minLength={2}
+            maxLength={80}
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            placeholder="Subject or field, e.g. Physics"
+            className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+          />
+          <div className="flex gap-2">
+            {(["public", "private"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setVisibility(v)}
+                className={`flex-1 rounded-lg border px-3 py-2 text-sm capitalize ${
+                  visibility === v
+                    ? "border-[var(--color-ember)] bg-[var(--color-parchment)] text-foreground"
+                    : "border-border text-muted-foreground"
+                }`}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+          <DialogFooter>
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground disabled:opacity-60"
+            >
+              {busy ? "Promoting…" : "Make mentor"}
+            </button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -333,6 +450,7 @@ function MentorApplicationsSection() {
   useEffect(() => {
     load();
   }, [load]);
+  useLiveRefresh(load, ["mentor_applications"]);
 
   const decide = async (id: string, approve: boolean) => {
     setBusy(id);

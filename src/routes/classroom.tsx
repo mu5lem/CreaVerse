@@ -6,6 +6,7 @@ import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { BrandedLoader } from "@/components/BrandedLoader";
 import { useAuth } from "@/hooks/useAuth";
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
 import { supabase } from "@/integrations/supabase/client";
 import { brand } from "@/lib/brand";
 import {
@@ -64,8 +65,6 @@ interface MyApplication {
 const MENTOR_QUESTIONS = [
   "Why do you want to mentor, and who do you want to help?",
   "What qualifies you to teach this subject (studies, results, experience)?",
-  "How will you run your classroom (topics, how often, which level)?",
-  "How will you keep students safe and the classroom respectful?",
 ];
 
 function formatCode(c: string) {
@@ -153,29 +152,32 @@ function MyClassrooms({ userId }: { userId: string }) {
   const [requests, setRequests] = useState<MyRequest[]>([]);
   const [ready, setReady] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      const [{ data: enr }, { data: reqs }] = await Promise.all([
-        supabase.from("enrollments").select("class_code").eq("student_id", userId),
-        supabase
-          .from("class_join_requests")
-          .select("id, class_code, status, created_at")
-          .eq("student_id", userId)
-          .order("created_at", { ascending: false })
-          .limit(10),
-      ]);
-      const codes = (enr ?? []).map((e) => e.class_code);
-      if (codes.length) {
-        const { data: cls } = await supabase
-          .from("classes")
-          .select("class_code, title")
-          .in("class_code", codes);
-        setClasses((cls ?? []) as MyClass[]);
-      }
-      setRequests((reqs ?? []) as MyRequest[]);
-      setReady(true);
-    })();
+  const load = useCallback(async () => {
+    const [{ data: enr }, { data: reqs }] = await Promise.all([
+      supabase.from("enrollments").select("class_code").eq("student_id", userId),
+      supabase
+        .from("class_join_requests")
+        .select("id, class_code, status, created_at")
+        .eq("student_id", userId)
+        .order("created_at", { ascending: false })
+        .limit(10),
+    ]);
+    const codes = (enr ?? []).map((e) => e.class_code);
+    if (codes.length) {
+      const { data: cls } = await supabase
+        .from("classes")
+        .select("class_code, title")
+        .in("class_code", codes);
+      setClasses((cls ?? []) as MyClass[]);
+    } else setClasses([]);
+    setRequests((reqs ?? []) as MyRequest[]);
+    setReady(true);
   }, [userId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+  useLiveRefresh(load, ["enrollments", "class_join_requests", "classes"]);
 
   if (!ready || (classes.length === 0 && requests.length === 0)) return null;
   return (
@@ -256,6 +258,7 @@ function FindMentor() {
   useEffect(() => {
     search("");
   }, [search]);
+  useLiveRefresh(() => search(q), ["mentor_workspaces"]);
 
   return (
     <section className="rounded-2xl border border-border bg-card p-6 shadow-sm">
@@ -427,6 +430,7 @@ function BecomeMentor({ userId }: { userId: string }) {
   useEffect(() => {
     load();
   }, [load]);
+  useLiveRefresh(load, ["mentor_applications"]);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

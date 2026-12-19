@@ -7,7 +7,15 @@ import { GroupNav } from "@/components/GroupNav";
 import { MentorWorkspace } from "@/components/MentorWorkspace";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { PlusCircle, GraduationCap, Users, AlertTriangle, Trash2 } from "lucide-react";
+import { Plus, GraduationCap, Users, Trash2 } from "lucide-react";
+import { useLiveRefresh } from "@/hooks/useLiveRefresh";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -49,73 +57,26 @@ function TeacherDashboard() {
   const [loading, setLoading] = useState(true);
   const [form, setForm] = useState({ title: "", class_code: "", grade: "", description: "" });
   const [creating, setCreating] = useState(false);
-  const [atRiskRows, setAtRiskRows] = useState<
-    { student_id: string; email: string; avg: number }[]
-  >([]);
+  const [createOpen, setCreateOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<ClassRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     if (!user) return;
-    setLoading(true);
     const { data, error } = await supabase
       .from("classes")
       .select("id, class_code, title, grade, description, created_at")
       .eq("teacher_id", user.id)
       .order("created_at", { ascending: false });
     if (error) toast.error(error.message);
-    const classList = (data ?? []) as ClassRow[];
-    setClasses(classList);
-
-    // At-risk students: pull submissions for teacher's assignments
-    const codes = classList.map((c) => c.class_code);
-    if (codes.length > 0) {
-      const { data: assigns } = await supabase
-        .from("assignments")
-        .select("id")
-        .in("class_code", codes);
-      const aids = (assigns ?? []).map((a) => a.id);
-      if (aids.length > 0) {
-        const { data: subs } = await supabase
-          .from("submissions")
-          .select("student_id, grade")
-          .in("assignment_id", aids);
-        const byStudent = new Map<string, number[]>();
-        (subs ?? []).forEach((s) => {
-          if (!s.grade) return;
-          const v = parseFloat(s.grade);
-          if (!Number.isFinite(v)) return;
-          const score = Math.max(0, Math.min(100, v));
-          if (!byStudent.has(s.student_id)) byStudent.set(s.student_id, []);
-          byStudent.get(s.student_id)!.push(score);
-        });
-        const studentIds = [...byStudent.keys()];
-        let emails = new Map<string, string>();
-        if (studentIds.length > 0) {
-          const { data: profs } = await supabase
-            .from("profiles")
-            .select("id, email")
-            .in("id", studentIds);
-          emails = new Map((profs ?? []).map((p) => [p.id, p.email]));
-        }
-        const risk = [...byStudent.entries()]
-          .map(([student_id, arr]) => ({
-            student_id,
-            email: emails.get(student_id) ?? student_id,
-            avg: arr.reduce((a, b) => a + b, 0) / arr.length,
-          }))
-          .filter((r) => r.avg < 60)
-          .sort((a, b) => a.avg - b.avg)
-          .slice(0, 5);
-        setAtRiskRows(risk);
-      } else setAtRiskRows([]);
-    } else setAtRiskRows([]);
+    setClasses((data ?? []) as ClassRow[]);
     setLoading(false);
   }, [user]);
 
   useEffect(() => {
     load();
   }, [load]);
+  useLiveRefresh(load, ["classes"]);
 
   const createClass = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,6 +95,7 @@ function TeacherDashboard() {
     if (error) return toast.error(error.message);
     toast.success("Class created");
     setForm({ title: "", class_code: "", grade: "", description: "" });
+    setCreateOpen(false);
     await load();
   };
 
@@ -159,90 +121,31 @@ function TeacherDashboard() {
       <DashboardHeader title="Mentor Studio" role={profile.role} email={profile.email} />
 
       <main className="mx-auto max-w-6xl px-6 pb-16 pt-6">
-        <div className="mb-10">
-          <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
+        <div className="mb-6">
+          <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
             Your studio
           </h1>
-          <p className="mt-2 text-muted-foreground">
-            Run your classroom, review join requests, and shape the way students learn.
+          <p className="mt-1 text-sm text-muted-foreground sm:text-base">
+            Run your classrooms and review join requests.
           </p>
-        </div>
-
-        <GroupNav role={profile.role} />
-
-        <div className="mb-8 rounded-2xl border border-border bg-card p-6 shadow-sm">
-          <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
-            <AlertTriangle className="h-4 w-4 text-[var(--color-ember)]" />
-            <span className="font-medium text-foreground">At-Risk Students</span>
-            <span className="text-xs">— average grade below 60%</span>
-          </div>
-          {atRiskRows.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              No at-risk students detected. Great work!
-            </p>
-          ) : (
-            <ul className="divide-y divide-border">
-              {atRiskRows.map((r) => (
-                <li key={r.student_id} className="flex items-center justify-between py-2 text-sm">
-                  <span className="text-foreground">{r.email}</span>
-                  <span className="rounded-full bg-destructive/10 px-2.5 py-0.5 text-xs font-medium text-destructive">
-                    {Math.round(r.avg)}%
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
         </div>
 
         {user && <MentorWorkspace userId={user.id} />}
 
-        <div className="grid gap-6 md:grid-cols-3">
-          <form
-            onSubmit={createClass}
-            className="rounded-2xl border border-border bg-card p-6 shadow-sm md:col-span-1"
-          >
-            <div className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[var(--color-parchment)] text-[var(--color-ink)]">
-              <PlusCircle className="h-5 w-5" />
-            </div>
-            <h2 className="font-display text-xl text-foreground">Create a Class</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Each class gets its own unique code automatically.
-            </p>
-            <div className="mt-4 space-y-3">
-              <input
-                required
-                placeholder="Class title"
-                value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-              />
-              <input
-                placeholder="Grade / level (optional)"
-                value={form.grade}
-                onChange={(e) => setForm({ ...form, grade: e.target.value })}
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
-              />
-              <textarea
-                placeholder="Description (optional)"
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
-                className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm"
-                rows={3}
-              />
+        <div>
+          <div id="my-classes" className="scroll-mt-32">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <GraduationCap className="h-4 w-4" />
+                My Classes
+              </div>
               <button
-                type="submit"
-                disabled={creating}
-                className="w-full rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+                type="button"
+                onClick={() => setCreateOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
               >
-                {creating ? "Creating…" : "Create class"}
+                <Plus className="h-4 w-4" /> New class
               </button>
-            </div>
-          </form>
-
-          <div id="my-classes" className="scroll-mt-32 md:col-span-2">
-            <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
-              <GraduationCap className="h-4 w-4" />
-              My Classes
             </div>
             {loading ? (
               <div className="rounded-2xl border border-border bg-card p-6 text-sm text-muted-foreground">
@@ -250,10 +153,10 @@ function TeacherDashboard() {
               </div>
             ) : classes.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-                No classes yet. Create your first class to get started.
+                No classes yet. Tap “New class” to create your first one.
               </div>
             ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {classes.map((c) => (
                   <div
                     key={c.id}
@@ -289,7 +192,7 @@ function TeacherDashboard() {
                         setPendingDelete(c);
                       }}
                       title="Delete class"
-                      className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground opacity-0 transition hover:border-destructive/50 hover:text-destructive group-hover:opacity-100"
+                      className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-muted-foreground transition hover:border-destructive/50 hover:text-destructive sm:opacity-0 sm:group-hover:opacity-100"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -299,7 +202,50 @@ function TeacherDashboard() {
             )}
           </div>
         </div>
+        <div className="mt-10">
+          <GroupNav role={profile.role} />
+        </div>
       </main>
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="w-[calc(100%-2rem)] max-w-md rounded-2xl">
+          <DialogHeader>
+            <DialogTitle>Create a class</DialogTitle>
+            <DialogDescription>
+              Each class gets its own unique code automatically.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={createClass} className="space-y-3">
+            <input
+              required
+              placeholder="Class title"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+            />
+            <input
+              placeholder="Grade / level (optional)"
+              value={form.grade}
+              onChange={(e) => setForm({ ...form, grade: e.target.value })}
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
+            />
+            <textarea
+              placeholder="Description (optional)"
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-sm"
+              rows={3}
+            />
+            <button
+              type="submit"
+              disabled={creating}
+              className="w-full rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-60"
+            >
+              {creating ? "Creating…" : "Create class"}
+            </button>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
         <AlertDialogContent>
