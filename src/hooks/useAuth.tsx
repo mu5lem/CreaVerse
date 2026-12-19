@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { rememberHome } from "@/lib/home-hint";
 
 export type Role = "student" | "teacher" | "admin";
 
@@ -71,6 +72,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setSession(next);
       setUser(next?.user ?? null);
       if (!next) {
+        rememberHome(null);
         setProfile(null);
       }
     });
@@ -113,7 +115,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         if (data) {
           profileShown.current = true;
-          setProfile(data as Profile);
+          const loaded = data as Profile;
+          rememberHome(loaded.is_suspended || loaded.onboarded === false ? null : loaded.role);
+          setProfile(loaded);
           setLoading(false);
           return;
         }
@@ -138,7 +142,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` },
-        (payload) => setProfile((prev) => (prev ? { ...prev, ...(payload.new as Profile) } : prev)),
+        (payload) =>
+          setProfile((prev) => {
+            if (!prev) return prev;
+            const next = { ...prev, ...(payload.new as Profile) };
+            rememberHome(next.is_suspended || next.onboarded === false ? null : next.role);
+            return next;
+          }),
       )
       .subscribe();
     return () => {

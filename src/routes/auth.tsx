@@ -1,3 +1,4 @@
+import { ROLE_HOME } from "@/lib/home-hint";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -33,12 +34,6 @@ export const Route = createFileRoute("/auth")({
   }),
   component: AuthPage,
 });
-
-const roleHome = {
-  student: "/student/dashboard",
-  teacher: "/mentor-studio",
-  admin: "/admin/dashboard",
-} as const;
 
 type View = "form" | "verify" | "forgot" | "reset";
 
@@ -79,7 +74,7 @@ function AuthPage() {
       if (user && !authLoading) return;
       return;
     }
-    navigate({ to: profile.onboarded === false ? "/welcome" : roleHome[profile.role] });
+    navigate({ to: profile.onboarded === false ? "/welcome" : ROLE_HOME[profile.role] });
   }, [authLoading, user, profile, navigate]);
 
   const fail = (err: unknown, fallback: string) => {

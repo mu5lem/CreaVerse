@@ -1,3 +1,4 @@
+import { HOME_REDIRECT_SCRIPT } from "@/lib/home-hint";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -145,6 +146,7 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
+        <script dangerouslySetInnerHTML={{ __html: HOME_REDIRECT_SCRIPT }} />
         <script
           dangerouslySetInnerHTML={{
             __html: `try {

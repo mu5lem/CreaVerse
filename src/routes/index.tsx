@@ -5,6 +5,7 @@ import { BookLogo } from "@/components/BookLogo";
 import { PwaStatus } from "@/components/PwaStatus";
 import { useAuth } from "@/hooks/useAuth";
 import { brand } from "@/lib/brand";
+import { ROLE_HOME } from "@/lib/home-hint";
 import {
   Sparkles,
   BookOpen,
@@ -51,19 +52,13 @@ export const Route = createFileRoute("/")({
   }),
 });
 
-const roleHome = {
-  student: "/student/dashboard",
-  teacher: "/mentor-studio",
-  admin: "/admin/dashboard",
-} as const;
-
 function Landing() {
   const { profile, loading } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
     if (!loading && profile && !profile.is_suspended) {
-      navigate({ to: roleHome[profile.role] });
+      navigate({ to: ROLE_HOME[profile.role], replace: true });
     }
   }, [loading, profile, navigate]);
 

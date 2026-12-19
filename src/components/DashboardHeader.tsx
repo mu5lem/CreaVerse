@@ -1,4 +1,6 @@
 import { brand } from "@/lib/brand";
+import { ROLE_HOME } from "@/lib/home-hint";
+import type { Role } from "@/hooks/useAuth";
 import { BookLogo } from "./BookLogo";
 import { FeedbackButton } from "./FeedbackButton";
 import { NotificationsBell } from "./NotificationsBell";
@@ -6,12 +8,6 @@ import { PwaStatus } from "./PwaStatus";
 import { RefreshButton } from "./RefreshButton";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, Settings } from "lucide-react";
-
-function homeFor(role: string) {
-  if (role === "teacher") return "/mentor-studio";
-  if (role === "admin") return "/admin/dashboard";
-  return "/student/dashboard";
-}
 
 const iconButton =
   "press inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition hover:bg-secondary";
@@ -27,7 +23,7 @@ export function DashboardHeader({
 }) {
   const navigate = useNavigate();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const home = role ? homeFor(role) : "/";
+  const home = role ? (ROLE_HOME[role as Role] ?? "/student/dashboard") : "/";
   // On the user's home dashboard there is nothing to exit to; anywhere deeper
   // (a feature or section) an "Exit" icon returns to home. Sign out lives in Settings.
   const atHome = pathname === home || pathname === `${home}/`;

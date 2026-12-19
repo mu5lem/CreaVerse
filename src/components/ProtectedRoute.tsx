@@ -2,12 +2,7 @@ import { useEffect, type ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useAuth, type Role } from "@/hooks/useAuth";
 import { BrandedLoader } from "./BrandedLoader";
-
-const roleHome: Record<Role, string> = {
-  student: "/student/dashboard",
-  teacher: "/mentor-studio",
-  admin: "/admin/dashboard",
-};
+import { ROLE_HOME } from "@/lib/home-hint";
 
 export function ProtectedRoute({ role, children }: { role?: Role; children: ReactNode }) {
   const { user, profile, loading, error, retry, signOut } = useAuth();
@@ -25,7 +20,7 @@ export function ProtectedRoute({ role, children }: { role?: Role; children: Reac
       return;
     }
     if (role && profile && !profile.is_suspended && profile.role !== role) {
-      navigate({ to: roleHome[profile.role] });
+      navigate({ to: ROLE_HOME[profile.role] });
     }
   }, [loading, user, profile, role, navigate]);
 
