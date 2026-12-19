@@ -411,10 +411,14 @@ function MentorChat({
     toast.success("History cleared.");
   };
 
-  const send = async (e: React.FormEvent) => {
+  const send = (e: React.FormEvent) => {
     e.preventDefault();
-    const text = input.trim();
-    if (!text || busy) return;
+    void sendText(input);
+  };
+
+  const sendText = async (raw: string) => {
+    const text = raw.trim();
+    if (!text || busy || !canAnswer) return;
     clearInput();
     setBusy(true);
     const nextMsgs: Msg[] = [...msgs, { role: "user", text }];
@@ -557,6 +561,25 @@ function MentorChat({
             </div>
           </div>
         ))}
+        {msgs.length <= 1 && !busy && (
+          <div className="grid gap-2 pt-1">
+            <div className="text-xs font-medium text-muted-foreground">
+              {lang === "ur" ? "یہاں سے شروع کریں" : "Tap one to start"}
+            </div>
+            {STARTERS[lang].map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => void sendText(q)}
+                disabled={!canAnswer}
+                {...urduProps(lang === "ur")}
+                className={`press rounded-xl border border-border bg-card px-3 py-2.5 text-left text-sm text-foreground transition hover:bg-secondary disabled:opacity-50 ${lang === "ur" ? "urdu-text" : ""}`}
+              >
+                ✨ {q}
+              </button>
+            ))}
+          </div>
+        )}
         {busy && (
           <div className="flex gap-3">
             <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-ember)]/15 text-[var(--color-ember)]">
@@ -596,6 +619,19 @@ function MentorChat({
     </div>
   );
 }
+
+const STARTERS: Record<"en" | "ur", string[]> = {
+  en: [
+    "Why is the sky blue but sunsets red? Explain it like I'm 12.",
+    "Teach me a maths trick that makes mental calculation faster.",
+    "Quiz me with 3 tricky questions on this subject, one at a time.",
+  ],
+  ur: [
+    "آسمان نیلا مگر غروب سرخ کیوں ہوتا ہے؟ آسان انداز میں سمجھائیں۔",
+    "حساب کی کوئی ایسی ترکیب سکھائیں جس سے زبانی حساب تیز ہو جائے۔",
+    "اس مضمون سے تین مشکل سوال ایک ایک کر کے پوچھیں۔",
+  ],
+};
 
 type QuizDiff = "easy" | "medium" | "hard";
 

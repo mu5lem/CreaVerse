@@ -287,7 +287,7 @@ export function SimulationShell({
             </h2>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
+          <div className="relative flex items-center gap-2 flex-wrap min-w-0 max-w-full">
             {stageToolbarExtra}
 
             {typeof isPlaying === "boolean" && onTogglePlay && (
@@ -345,7 +345,7 @@ export function SimulationShell({
               )}
             </button>
 
-            <div ref={exportMenuRef} className="relative">
+            <div ref={exportMenuRef} className="sm:relative">
               <button
                 type="button"
                 onClick={() => setExportMenuOpen((v) => !v)}
@@ -361,13 +361,13 @@ export function SimulationShell({
               {exportMenuOpen && (
                 <div
                   role="menu"
-                  className="absolute right-0 mt-1.5 w-48 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-lg py-1.5 z-40"
+                  className="absolute inset-x-0 top-full mt-2 z-40 rounded-xl border border-[var(--border)] bg-[var(--card)] shadow-lg py-1.5 sm:inset-x-auto sm:right-0 sm:mt-1.5 sm:w-52"
                 >
                   <button
                     type="button"
                     role="menuitem"
                     onClick={handleExportPng}
-                    className="w-full px-3 py-2 text-left text-xs flex items-center gap-2 text-[var(--foreground)] hover:bg-[var(--parchment)] cursor-pointer"
+                    className="w-full px-4 py-3 sm:px-3 sm:py-2 text-left text-sm sm:text-xs flex items-center gap-2 text-[var(--foreground)] hover:bg-[var(--parchment)] cursor-pointer"
                   >
                     <ImageIcon className="w-3.5 h-3.5 text-[var(--ember-text)]" />
                     <span>Save PNG Snapshot</span>
@@ -376,7 +376,7 @@ export function SimulationShell({
                     type="button"
                     role="menuitem"
                     onClick={handleExportPdf}
-                    className="w-full px-3 py-2 text-left text-xs flex items-center gap-2 text-[var(--foreground)] hover:bg-[var(--parchment)] cursor-pointer"
+                    className="w-full px-4 py-3 sm:px-3 sm:py-2 text-left text-sm sm:text-xs flex items-center gap-2 text-[var(--foreground)] hover:bg-[var(--parchment)] cursor-pointer"
                   >
                     <FileText className="w-3.5 h-3.5 text-[var(--ember-text)]" />
                     <span>Print / Save PDF Report</span>
@@ -386,7 +386,7 @@ export function SimulationShell({
                     role="menuitem"
                     disabled={topicTrials.length === 0}
                     onClick={handleExportCsv}
-                    className="w-full px-3 py-2 text-left text-xs flex items-center gap-2 text-[var(--foreground)] hover:bg-[var(--parchment)] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+                    className="w-full px-4 py-3 sm:px-3 sm:py-2 text-left text-sm sm:text-xs flex items-center gap-2 text-[var(--foreground)] hover:bg-[var(--parchment)] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
                   >
                     <FileSpreadsheet className="w-3.5 h-3.5 text-[var(--ember-text)]" />
                     <span>
