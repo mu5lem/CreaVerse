@@ -464,18 +464,18 @@ function ClassDetail() {
           </div>
         ) : (
           <>
-            <div className="mb-8 flex items-start justify-between gap-4">
-              <div>
+            <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+              <div className="min-w-0">
                 <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-[var(--color-parchment)] px-3 py-1 font-mono text-xs text-foreground">
                   {cls.class_code}
                 </div>
-                <h1 className="font-display text-4xl font-semibold tracking-tight text-foreground">
+                <h1 className="break-words font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
                   {cls.title}
                 </h1>
                 {cls.grade && <p className="mt-1 text-sm text-muted-foreground">{cls.grade}</p>}
                 {cls.description && <p className="mt-2 text-muted-foreground">{cls.description}</p>}
               </div>
-              <div className="flex shrink-0 flex-wrap justify-end gap-2">
+              <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
                 {atRisk.length > 0 && (
                   <button
                     type="button"

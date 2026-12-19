@@ -25,6 +25,7 @@ interface JoinReq {
   answers: { q: string; a: string }[];
   created_at: string;
   name: string;
+  class_title: string;
 }
 
 function formatCode(c: string) {
@@ -61,12 +62,21 @@ export function MentorWorkspace({ userId }: { userId: string }) {
       setVisibility(w.visibility);
       setQuestions(w.join_questions);
     }
-    const { data: rq } = await supabase
-      .from("class_join_requests")
-      .select("id, class_code, student_id, answers, created_at")
-      .eq("status", "pending")
-      .order("created_at", { ascending: true })
-      .limit(50);
+    // Only requests for this mentor's own classrooms, labelled with the classroom name.
+    const { data: own } = await supabase
+      .from("classes")
+      .select("class_code, title")
+      .eq("teacher_id", userId);
+    const titles = new Map((own ?? []).map((c) => [c.class_code, c.title]));
+    const { data: rq } = titles.size
+      ? await supabase
+          .from("class_join_requests")
+          .select("id, class_code, student_id, answers, created_at")
+          .eq("status", "pending")
+          .in("class_code", [...titles.keys()])
+          .order("created_at", { ascending: true })
+          .limit(50)
+      : { data: [] };
     const ids = [...new Set((rq ?? []).map((r) => r.student_id))];
     const names = new Map<string, string>();
     if (ids.length) {
@@ -81,6 +91,7 @@ export function MentorWorkspace({ userId }: { userId: string }) {
         ...r,
         answers: Array.isArray(r.answers) ? (r.answers as { q: string; a: string }[]) : [],
         name: names.get(r.student_id) ?? "Student",
+        class_title: titles.get(r.class_code) ?? r.class_code,
       })),
     );
     setLoaded(true);
@@ -182,8 +193,8 @@ export function MentorWorkspace({ userId }: { userId: string }) {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <span className="font-medium text-foreground">{r.name}</span>
-                    <span className="ml-2 font-mono text-xs text-muted-foreground">
-                      {formatCode(r.class_code)} · {new Date(r.created_at).toLocaleDateString()}
+                    <span className="ml-2 text-xs text-muted-foreground">
+                      {r.class_title} · {new Date(r.created_at).toLocaleDateString()}
                     </span>
                   </div>
                   <div className="flex gap-2">

@@ -1095,6 +1095,10 @@ export type Database = {
         };
         Returns: Json;
       };
+      cancel_join_request: {
+        Args: { _id: string };
+        Returns: Json;
+      };
       consume_ai_quota: {
         Args: { _day_limit: number; _minute_limit: number; _subject: string };
         Returns: Json;

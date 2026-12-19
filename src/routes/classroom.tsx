@@ -151,6 +151,7 @@ function MyClassrooms({ userId }: { userId: string }) {
   const [classes, setClasses] = useState<MyClass[]>([]);
   const [requests, setRequests] = useState<MyRequest[]>([]);
   const [ready, setReady] = useState(false);
+  const [cancelling, setCancelling] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [{ data: enr }, { data: reqs }] = await Promise.all([
@@ -178,6 +179,15 @@ function MyClassrooms({ userId }: { userId: string }) {
     load();
   }, [load]);
   useLiveRefresh(load, ["enrollments", "class_join_requests", "classes"]);
+
+  const cancel = async (id: string) => {
+    setCancelling(id);
+    const { error } = await supabase.rpc("cancel_join_request", { _id: id });
+    setCancelling(null);
+    if (error) return toast.error(error.message);
+    toast.success("Request cancelled");
+    await load();
+  };
 
   if (!ready || (classes.length === 0 && requests.length === 0)) return null;
   return (
@@ -212,18 +222,30 @@ function MyClassrooms({ userId }: { userId: string }) {
             {requests
               .filter((r) => r.status !== "approved")
               .map((r) => (
-                <li key={r.id} className="flex items-center justify-between">
+                <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono text-xs text-muted-foreground">
                     {formatCode(r.class_code)} · {new Date(r.created_at).toLocaleDateString()}
                   </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 text-xs ${
-                      r.status === "pending"
-                        ? "bg-secondary text-foreground"
-                        : "bg-destructive/10 text-destructive"
-                    }`}
-                  >
-                    {r.status === "pending" ? "Waiting for the mentor" : "Not accepted"}
+                  <span className="flex items-center gap-2">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs ${
+                        r.status === "pending"
+                          ? "bg-secondary text-foreground"
+                          : "bg-destructive/10 text-destructive"
+                      }`}
+                    >
+                      {r.status === "pending" ? "Waiting for the mentor" : "Not accepted"}
+                    </span>
+                    {r.status === "pending" && (
+                      <button
+                        type="button"
+                        disabled={cancelling === r.id}
+                        onClick={() => cancel(r.id)}
+                        className="rounded-full border border-border px-3 py-0.5 text-xs font-medium text-foreground transition hover:border-destructive/50 hover:text-destructive disabled:opacity-60"
+                      >
+                        {cancelling === r.id ? "Cancelling…" : "Cancel"}
+                      </button>
+                    )}
                   </span>
                 </li>
               ))}
