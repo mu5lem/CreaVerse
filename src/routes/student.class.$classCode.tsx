@@ -521,24 +521,26 @@ function StudentClass() {
                           <p className="mt-2 text-xs text-muted-foreground">
                             Submitted {new Date(sub.submitted_at).toLocaleString()}
                           </p>
-                          {!sub.grade && editingSub[a.id] === undefined && (
-                            <div className="mt-2 flex gap-2">
-                              <button
-                                onClick={() =>
-                                  setEditingSub({ ...editingSub, [a.id]: sub.notes ?? "" })
-                                }
-                                className="rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground transition hover:bg-secondary"
-                              >
-                                Edit notes
-                              </button>
-                              <button
-                                onClick={() => deleteSubmission(a)}
-                                className="rounded-full border border-border px-3 py-1 text-xs font-medium text-destructive transition hover:border-destructive/50"
-                              >
-                                Delete submission
-                              </button>
-                            </div>
-                          )}
+                          {!sub.grade &&
+                            sub.obtained_marks === null &&
+                            editingSub[a.id] === undefined && (
+                              <div className="mt-2 flex gap-2">
+                                <button
+                                  onClick={() =>
+                                    setEditingSub({ ...editingSub, [a.id]: sub.notes ?? "" })
+                                  }
+                                  className="rounded-full border border-border px-3 py-1 text-xs font-medium text-foreground transition hover:bg-secondary"
+                                >
+                                  Edit notes
+                                </button>
+                                <button
+                                  onClick={() => deleteSubmission(a)}
+                                  className="rounded-full border border-border px-3 py-1 text-xs font-medium text-destructive transition hover:border-destructive/50"
+                                >
+                                  Delete submission
+                                </button>
+                              </div>
+                            )}
                           {sub.grade && (
                             <div className="mt-2 border-t border-border pt-2">
                               <p className="text-sm">
