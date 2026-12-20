@@ -15,7 +15,7 @@ import { DirectMessagePanel } from "@/components/DirectMessagePanel";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { QuizTaker } from "@/components/QuizTaker";
 import type { Question, AnswerMap } from "@/lib/quiz-types";
-import { autoScore, totalPoints } from "@/lib/quiz-types";
+import { totalPoints } from "@/lib/quiz-types";
 
 export const Route = createFileRoute("/student/class/$classCode")({
   component: () => (
@@ -32,6 +32,7 @@ interface ClassRow {
   description: string | null;
   teacher_id: string;
   teacher_name?: string | null;
+  closed_at?: string | null;
 }
 interface Assignment {
   id: string;
@@ -263,22 +264,10 @@ function StudentClass() {
     if (qs.length === 0) return toast.error("Quiz has no questions");
     setSubmitting(a.id);
     try {
-      const { earned, possible } = autoScore(qs, answers);
-      const percent = possible > 0 ? Math.round((earned / possible) * 1000) / 10 : null;
-      const { error } = await supabase.from("submissions").upsert(
-        {
-          assignment_id: a.id,
-          student_id: user.id,
-          notes: null,
-          file_url: null,
-          answers: JSON.parse(JSON.stringify(answers)),
-          obtained_marks: earned,
-          percentage: percent,
-          grade: percent !== null ? String(percent) : null,
-          submitted_at: new Date().toISOString(),
-        },
-        { onConflict: "assignment_id,student_id" },
-      );
+      const { error } = await supabase.rpc("submit_quiz", {
+        _assignment_id: a.id,
+        _answers: JSON.parse(JSON.stringify(answers)),
+      });
       if (error) throw error;
       toast.success("Quiz submitted");
       await load();
@@ -340,6 +329,12 @@ function StudentClass() {
               {cls.grade && <p className="mt-1 text-sm text-muted-foreground">{cls.grade}</p>}
               {cls.description && <p className="mt-2 text-muted-foreground">{cls.description}</p>}
               <div className="mt-4 flex flex-wrap items-center gap-2">
+                {cls.closed_at && (
+                  <span className="rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">
+                    This class is closed. Its mentor is no longer teaching, so you can read
+                    everything but cannot submit or send messages.
+                  </span>
+                )}
                 {enrollment?.suspended && (
                   <span className="rounded-full bg-destructive/10 px-3 py-1 text-xs font-medium text-destructive">
                     Your mentor has suspended you from this class.

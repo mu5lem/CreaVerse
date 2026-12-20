@@ -220,10 +220,25 @@ function SettingsPage() {
   };
 
   const removePermanently = async () => {
+    let description =
+      "This removes your profile, submissions, messages, journal entries, and sign-in account. This cannot be undone.";
+    if (profile?.role === "teacher") {
+      const { data: owned } = await supabase
+        .from("classes")
+        .select("class_code")
+        .eq("teacher_id", profile.id);
+      const codes = (owned ?? []).map((c) => c.class_code);
+      if (codes.length > 0) {
+        const { count } = await supabase
+          .from("enrollments")
+          .select("id", { count: "exact", head: true })
+          .in("class_code", codes);
+        description = `Warning: you are a Mentor. Deleting your account permanently deletes your ${codes.length} ${codes.length === 1 ? "class" : "classes"} and removes ${count ?? 0} ${count === 1 ? "student" : "students"} from them, together with all assignments, submissions, grades, chat messages and uploaded files. Your students lose this work and cannot get it back. ${description}`;
+      }
+    }
     const ok = await confirm({
       title: "Permanently delete account?",
-      description:
-        "This removes your profile, classes, submissions, messages, journal entries, and sign-in account. This cannot be undone.",
+      description,
       confirmText: "Delete forever",
       destructive: true,
     });

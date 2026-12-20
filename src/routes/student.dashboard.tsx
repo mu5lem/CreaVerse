@@ -26,6 +26,7 @@ interface EnrolledClass {
   class_code: string;
   title: string;
   grade: string | null;
+  closed_at: string | null;
 }
 
 function StatCell({
@@ -84,7 +85,7 @@ function StudentDashboard() {
     if (codes.length > 0) {
       const { data: cls } = await supabase
         .from("classes")
-        .select("class_code, title, grade")
+        .select("class_code, title, grade, closed_at")
         .in("class_code", codes);
       clsList = (cls ?? []) as EnrolledClass[];
     }
@@ -267,7 +268,14 @@ function StudentDashboard() {
                       params={{ classCode: c.class_code }}
                       className="flex items-center justify-between rounded-lg border border-border bg-background px-3 py-2 text-sm transition hover:border-[var(--color-ember)]/50"
                     >
-                      <span className="text-foreground">{c.title}</span>
+                      <span className="text-foreground">
+                        {c.title}
+                        {c.closed_at && (
+                          <span className="ml-2 rounded-full bg-destructive/10 px-2 py-0.5 text-[10px] font-medium text-destructive">
+                            Closed
+                          </span>
+                        )}
+                      </span>
                       <span className="font-mono text-xs text-muted-foreground">
                         {c.class_code}
                       </span>

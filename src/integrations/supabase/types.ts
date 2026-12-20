@@ -109,6 +109,30 @@ export type Database = {
           },
         ];
       };
+      assignment_answer_keys: {
+        Row: {
+          assignment_id: string;
+          keys: Json;
+        };
+        ComputedFields: never;
+        Insert: {
+          assignment_id: string;
+          keys?: Json;
+        };
+        Update: {
+          assignment_id?: string;
+          keys?: Json;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "assignment_answer_keys_assignment_id_fkey";
+            columns: ["assignment_id"];
+            isOneToOne: true;
+            referencedRelation: "assignments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       assignments: {
         Row: {
           assignment_kind: string;
@@ -212,6 +236,7 @@ export type Database = {
       classes: {
         Row: {
           class_code: string;
+          closed_at: string | null;
           created_at: string;
           description: string | null;
           grade: string | null;
@@ -222,6 +247,7 @@ export type Database = {
         ComputedFields: never;
         Insert: {
           class_code: string;
+          closed_at?: string | null;
           created_at?: string;
           description?: string | null;
           grade?: string | null;
@@ -231,6 +257,7 @@ export type Database = {
         };
         Update: {
           class_code?: string;
+          closed_at?: string | null;
           created_at?: string;
           description?: string | null;
           grade?: string | null;
@@ -1099,6 +1126,7 @@ export type Database = {
         Args: { _id: string };
         Returns: Json;
       };
+      class_is_open: { Args: { _code: string }; Returns: boolean };
       consume_ai_quota: {
         Args: { _day_limit: number; _minute_limit: number; _subject: string };
         Returns: Json;
@@ -1106,6 +1134,14 @@ export type Database = {
       discussion_attachments_ok: {
         Args: { _att: Json; _uid: string };
         Returns: boolean;
+      };
+      quiz_questions_with_keys: {
+        Args: { _assignment_id: string };
+        Returns: Json;
+      };
+      submit_quiz: {
+        Args: { _answers: Json; _assignment_id: string };
+        Returns: Json;
       };
       discussion_recount: { Args: { _thread: string }; Returns: undefined };
       is_admin: { Args: { _uid: string }; Returns: boolean };

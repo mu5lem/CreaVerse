@@ -46,47 +46,6 @@ export function totalPoints(qs: Question[]): number {
   return qs.reduce((s, q) => s + (Number.isFinite(q.points) ? q.points : 0), 0);
 }
 
-/** Auto-score with the current questions. Short answers only count if teacher set an expected answer. */
-export function autoScore(
-  qs: Question[],
-  answers: AnswerMap,
-): { earned: number; possible: number; graded: number } {
-  let earned = 0;
-  let possible = 0;
-  let graded = 0;
-  for (const q of qs) {
-    const a = answers[q.id];
-    if (q.kind === "mcq") {
-      possible += q.points;
-      graded += q.points;
-      if (a && a.kind === "mcq" && a.selectedIndex === q.correctIndex && q.correctIndex !== null) {
-        earned += q.points;
-      }
-    } else if (q.kind === "tf") {
-      possible += q.points;
-      graded += q.points;
-      if (a && a.kind === "tf" && a.value !== null && a.value === q.correct) {
-        earned += q.points;
-      }
-    } else {
-      // short answer only auto-graded when teacher provided an answer key
-      if (q.answer && q.answer.trim()) {
-        possible += q.points;
-        graded += q.points;
-        if (
-          a &&
-          a.kind === "short" &&
-          a.text.trim().toLowerCase() === q.answer.trim().toLowerCase()
-        )
-          earned += q.points;
-      } else {
-        possible += q.points; // still worth points, but requires manual review
-      }
-    }
-  }
-  return { earned, possible, graded };
-}
-
 /** Reserved key used to persist the teacher's per-question marks inside submissions.answers. */
 export const MARKS_KEY = "__teacher_marks";
 export type MarkMap = Record<string, number>;

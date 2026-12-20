@@ -76,7 +76,15 @@ function AssignmentGrading() {
       .select("*")
       .eq("id", assignmentId)
       .maybeSingle();
-    setAssignment((a as Assignment | null) ?? null);
+    let loaded = (a as Assignment | null) ?? null;
+    if (loaded && Array.isArray(loaded.questions) && loaded.questions.length > 0) {
+      // Answer keys are stored apart from the questions; mentors fetch them here.
+      const { data: keyed } = await supabase.rpc("quiz_questions_with_keys", {
+        _assignment_id: assignmentId,
+      });
+      if (Array.isArray(keyed)) loaded = { ...loaded, questions: keyed as unknown as Question[] };
+    }
+    setAssignment(loaded);
     const { data: s } = await supabase
       .from("submissions")
       .select("*")
@@ -95,7 +103,7 @@ function AssignmentGrading() {
       list.forEach((x) => (x.student_email = emails.get(x.student_id) ?? null));
     }
     setSubs(list);
-    const qs = ((a as Assignment | null)?.questions ?? []) as Question[];
+    const qs = (loaded?.questions ?? []) as Question[];
     setDrafts(
       Object.fromEntries(
         list.map((x) => {

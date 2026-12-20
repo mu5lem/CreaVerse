@@ -45,6 +45,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useNavigate } from "@tanstack/react-router";
+import { deleteClassCompletely } from "@/lib/class.functions";
 import { QuizBuilder } from "@/components/QuizBuilder";
 import type { Question } from "@/lib/quiz-types";
 import { totalPoints } from "@/lib/quiz-types";
@@ -112,7 +113,6 @@ function ClassDetail() {
   const [editingClass, setEditingClass] = useState(false);
   const [classDraft, setClassDraft] = useState({
     title: "",
-    class_code: "",
     grade: "",
     description: "",
   });
@@ -308,7 +308,6 @@ function ClassDetail() {
     if (!cls) return;
     setClassDraft({
       title: cls.title,
-      class_code: cls.class_code,
       grade: cls.grade ?? "",
       description: cls.description ?? "",
     });
@@ -317,15 +316,13 @@ function ClassDetail() {
 
   const saveClass = async () => {
     if (!cls || !user) return;
-    const newCode = classDraft.class_code.trim().toUpperCase();
     const newTitle = classDraft.title.trim();
-    if (!newCode || !newTitle) return toast.error("Title and class code are required");
+    if (!newTitle) return toast.error("Title is required");
     setSavingClass(true);
     const { error } = await supabase
       .from("classes")
       .update({
         title: newTitle,
-        class_code: newCode,
         grade: classDraft.grade.trim() || null,
         description: classDraft.description.trim() || null,
       })
@@ -335,29 +332,35 @@ function ClassDetail() {
     if (error) return toast.error(error.message);
     toast.success("Class updated");
     setEditingClass(false);
-    if (newCode !== cls.class_code) {
-      navigate({ to: "/mentor-studio/class/$classCode", params: { classCode: newCode } });
-    } else {
-      await load();
-    }
+    await load();
   };
 
   const confirmDeleteClass = async () => {
     if (!cls || !user) return;
     setDeletingClass(true);
-    const { error } = await supabase
-      .from("classes")
-      .delete()
-      .eq("id", cls.id)
-      .eq("teacher_id", user.id);
+    let failure: string | null = null;
+    try {
+      await deleteClassCompletely({ data: { classCode: cls.class_code } });
+    } catch (err) {
+      failure = err instanceof Error ? err.message : "Could not delete the class";
+    }
     setDeletingClass(false);
     setDeleteClassOpen(false);
-    if (error) return toast.error(error.message);
+    if (failure) return toast.error(failure);
     toast.success("Class deleted");
     navigate({ to: "/mentor-studio" });
   };
 
-  const openEditAssignment = (a: Assignment) => {
+  const openEditAssignment = async (a: Assignment) => {
+    let questions: Question[] = Array.isArray(a.questions) ? (a.questions as Question[]) : [];
+    if (a.assignment_kind === "quiz") {
+      // Answer keys are kept out of the stored questions; fetch them for the mentor.
+      const { data, error } = await supabase.rpc("quiz_questions_with_keys", {
+        _assignment_id: a.id,
+      });
+      if (error) return toast.error(error.message);
+      if (Array.isArray(data)) questions = data as unknown as Question[];
+    }
     setAsnDraft({ title: a.title, description: a.description ?? "", link_url: a.link_url ?? "" });
     if (a.due_date) {
       const d = new Date(a.due_date);
@@ -370,7 +373,7 @@ function ClassDetail() {
       setAsnDueTime("23:59");
     }
     setEditAsnKind(a.assignment_kind === "quiz" ? "quiz" : "plain");
-    setEditQuestions(Array.isArray(a.questions) ? (a.questions as Question[]) : []);
+    setEditQuestions(questions);
     setEditingAssignment(a);
   };
 
@@ -878,12 +881,6 @@ function ClassDetail() {
                 className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm"
               />
               <input
-                placeholder="Class code"
-                value={classDraft.class_code}
-                onChange={(e) => setClassDraft({ ...classDraft, class_code: e.target.value })}
-                className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm uppercase"
-              />
-              <input
                 placeholder="Grade / level (optional)"
                 value={classDraft.grade}
                 onChange={(e) => setClassDraft({ ...classDraft, grade: e.target.value })}
@@ -1091,7 +1088,8 @@ function ClassDetail() {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete this class?</AlertDialogTitle>
             <AlertDialogDescription>
-              This permanently removes the class, its enrollments, assignments and submissions.
+              This permanently removes the class, its students, assignments, submissions, messages
+              and uploaded files.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

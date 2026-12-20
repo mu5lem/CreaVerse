@@ -1,3 +1,4 @@
+import { deleteClassCompletely } from "@/lib/class.functions";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -55,7 +56,7 @@ function TeacherDashboard() {
   const { profile, user } = useAuth();
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [form, setForm] = useState({ title: "", class_code: "", grade: "", description: "" });
+  const [form, setForm] = useState({ title: "", grade: "", description: "" });
   const [creating, setCreating] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<ClassRow | null>(null);
@@ -94,7 +95,7 @@ function TeacherDashboard() {
     setCreating(false);
     if (error) return toast.error(error.message);
     toast.success("Class created");
-    setForm({ title: "", class_code: "", grade: "", description: "" });
+    setForm({ title: "", grade: "", description: "" });
     setCreateOpen(false);
     await load();
   };
@@ -102,14 +103,15 @@ function TeacherDashboard() {
   const confirmDelete = async () => {
     if (!user || !pendingDelete) return;
     setDeleting(true);
-    const { error } = await supabase
-      .from("classes")
-      .delete()
-      .eq("class_code", pendingDelete.class_code)
-      .eq("teacher_id", user.id);
+    let failure: string | null = null;
+    try {
+      await deleteClassCompletely({ data: { classCode: pendingDelete.class_code } });
+    } catch (err) {
+      failure = err instanceof Error ? err.message : "Could not delete the class";
+    }
     setDeleting(false);
     setPendingDelete(null);
-    if (error) return toast.error(error.message);
+    if (failure) return toast.error(failure);
     toast.success("Class deleted");
     await load();
   };

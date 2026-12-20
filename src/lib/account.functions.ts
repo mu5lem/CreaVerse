@@ -7,6 +7,19 @@ export const deleteCurrentAccount = createServerFn({ method: "POST" })
     const userId = context.userId;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+    const { removeClassFiles, removeStudentFiles } = await import("@/lib/class-files.server");
+
+    // Uploaded files are not removed by the database, so clean them up first.
+    const [{ data: owned }, { data: joined }] = await Promise.all([
+      supabaseAdmin.from("classes").select("class_code").eq("teacher_id", userId),
+      supabaseAdmin.from("enrollments").select("class_code").eq("student_id", userId),
+    ]);
+    for (const c of owned ?? []) await removeClassFiles(c.class_code);
+    await removeStudentFiles(
+      userId,
+      (joined ?? []).map((e) => e.class_code),
+    );
+
     await supabaseAdmin.from("notifications").delete().eq("user_id", userId);
     await supabaseAdmin.from("assignment_link_opens").delete().eq("student_id", userId);
     await supabaseAdmin.from("mentor_messages").delete().eq("user_id", userId);
