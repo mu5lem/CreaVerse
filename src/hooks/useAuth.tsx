@@ -86,9 +86,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Load profile whenever user changes
+  // Load the profile when the signed-in person changes. Keyed on the id, not the user object:
+  // the auth library hands out a new object on every event, which used to restart this fetch.
+  const userId = user?.id ?? null;
   useEffect(() => {
-    if (!user) {
+    if (!userId) {
       profileShown.current = false;
       setProfile(null);
       setLoading(false);
@@ -104,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const { data, error: err } = await supabase
           .from("profiles")
           .select("*")
-          .eq("id", user.id)
+          .eq("id", userId)
           .maybeSingle();
         if (cancelled) return;
         if (err) {
@@ -131,17 +133,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [user, profileTick]);
+  }, [userId, profileTick]);
 
   // Live profile: a role change (mentor approved, admin promotion), suspension or edit made
   // elsewhere shows on this screen immediately.
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
     const channel = supabase
-      .channel(`profile:${user.id}`)
+      .channel(`profile:${userId}`)
       .on(
         "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${user.id}` },
+        { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${userId}` },
         (payload) =>
           setProfile((prev) => {
             if (!prev) return prev;
@@ -154,7 +156,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [userId]);
 
   const retry = useCallback(() => setProfileTick((n) => n + 1), []);
   const refreshProfile = useCallback(async () => {

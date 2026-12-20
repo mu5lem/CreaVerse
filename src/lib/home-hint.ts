@@ -19,6 +19,16 @@ export function rememberHome(role: Role | null) {
   }
 }
 
+/** The home remembered for this device, if any (only the known home paths are accepted). */
+export function getHomeHint(): string | null {
+  try {
+    const h = localStorage.getItem(KEY);
+    return h && (Object.values(ROLE_HOME) as string[]).includes(h) ? h : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Runs in the page head before anything paints: a returning signed-in user who opens "/"
  * (for example the installed app) goes directly to their home instead of seeing the landing page.

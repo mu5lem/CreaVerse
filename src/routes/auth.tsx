@@ -1,4 +1,5 @@
-import { ROLE_HOME } from "@/lib/home-hint";
+import { getHomeHint, ROLE_HOME } from "@/lib/home-hint";
+import { BrandedLoader } from "@/components/BrandedLoader";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -69,13 +70,23 @@ function AuthPage() {
     return () => clearTimeout(t);
   }, [cooldown]);
 
+  // Coming back from Google: the address carries a code or token while the session is set up.
+  const [returningFromGoogle] = useState(() => {
+    if (typeof window === "undefined") return false;
+    const { search, hash } = window.location;
+    return /[?&]code=/.test(search) || /access_token=/.test(hash);
+  });
+
   useEffect(() => {
     if (!profile) {
-      if (user && !authLoading) return;
+      // A returning person on this device: start opening their home the moment the session is
+      // ready, while the profile loads. The home page still checks the role before showing.
+      const hint = getHomeHint();
+      if (user && hint) navigate({ to: hint });
       return;
     }
     navigate({ to: profile.onboarded === false ? "/welcome" : ROLE_HOME[profile.role] });
-  }, [authLoading, user, profile, navigate]);
+  }, [user, profile, navigate]);
 
   const fail = (err: unknown, fallback: string) => {
     const msg = err instanceof Error ? err.message.trim() : "";
@@ -253,6 +264,11 @@ function AuthPage() {
           : isSignup
             ? "Create account"
             : "Sign in";
+
+  // Show a loader, not the sign-in form, while Google's answer is turned into a session.
+  if (returningFromGoogle && !profile && (authLoading || user)) {
+    return <BrandedLoader label="Signing you in" />;
+  }
 
   return (
     <div className="min-h-screen bg-background">
