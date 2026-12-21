@@ -76,10 +76,14 @@ function StudentDashboard() {
 
   const load = useCallback(async () => {
     if (!user) return;
-    const { data: enr } = await supabase
-      .from("enrollments")
-      .select("class_code")
-      .eq("student_id", user.id);
+    // Enrollments and grades do not depend on each other, so ask for both at once.
+    const [{ data: enr }, { data: subs }] = await Promise.all([
+      supabase.from("enrollments").select("class_code").eq("student_id", user.id),
+      supabase
+        .from("submissions")
+        .select("grade, assignment_id, assignments(class_code)")
+        .eq("student_id", user.id),
+    ]);
     const codes = (enr ?? []).map((e) => e.class_code);
     let clsList: EnrolledClass[] = [];
     if (codes.length > 0) {
@@ -91,11 +95,6 @@ function StudentDashboard() {
     }
     setClasses(clsList);
 
-    // Predictive analytics: fetch own submissions with grades
-    const { data: subs } = await supabase
-      .from("submissions")
-      .select("grade, assignment_id, assignments(class_code)")
-      .eq("student_id", user.id);
     type SubRow = { grade: string | null; assignments: { class_code: string } | null };
     const mapped = ((subs ?? []) as unknown as SubRow[])
       .map((s) => ({ grade: s.grade, class_code: s.assignments?.class_code ?? "" }))

@@ -9,7 +9,12 @@ import type { DisciplineFilter, TopicId } from "@/lab/types/science";
 
 export const Route = createFileRoute("/lab/")({
   validateSearch: (s: Record<string, unknown>): { topic?: TopicId } => ({
-    topic: isTopicId(s.topic) ? s.topic : undefined,
+    // Shape check only: the full topic list is large, so it is checked inside the page,
+    // which keeps that list out of the code every visitor downloads first.
+    topic:
+      typeof s.topic === "string" && /^[A-Za-z0-9._-]{1,80}$/.test(s.topic)
+        ? (s.topic as TopicId)
+        : undefined,
   }),
   component: VirtualLab,
 });
@@ -28,7 +33,8 @@ const btn =
   "inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--secondary)] cursor-pointer";
 
 function VirtualLab() {
-  const { topic } = Route.useSearch();
+  const { topic: requestedTopic } = Route.useSearch();
+  const topic = isTopicId(requestedTopic) ? requestedTopic : undefined;
   const navigate = useNavigate();
   const [activeTopicId, setActiveTopicId] = useState<TopicId>(() => topic ?? getRememberedTopic());
   const [discipline, setDiscipline] = useState<DisciplineFilter>("All");

@@ -1,11 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
-import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 /** Deletes a class the caller teaches, together with every file uploaded to it. */
 export const deleteClassCompletely = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator(z.object({ classCode: z.string().min(1).max(40) }))
+  .inputValidator((input: { classCode: string }) => {
+    if (
+      typeof input?.classCode !== "string" ||
+      input.classCode.length < 1 ||
+      input.classCode.length > 40
+    )
+      throw new Error("Invalid class code.");
+    return { classCode: input.classCode };
+  })
   .handler(async ({ context, data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { removeClassFiles } = await import("@/lib/class-files.server");

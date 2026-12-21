@@ -3,7 +3,6 @@ import { BrandedLoader } from "@/components/BrandedLoader";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { z } from "zod";
 import { BookLogo } from "@/components/BookLogo";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -11,12 +10,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { brand } from "@/lib/brand";
 import { looksLikeEmail, normalizeUsername } from "@/lib/identity";
 
-const searchSchema = z.object({
-  mode: z.enum(["signin", "signup"]).optional(),
-});
-
 export const Route = createFileRoute("/auth")({
-  validateSearch: searchSchema,
+  validateSearch: (s: Record<string, unknown>): { mode?: "signin" | "signup" } => ({
+    mode: s.mode === "signin" || s.mode === "signup" ? s.mode : undefined,
+  }),
   head: () => ({
     meta: [
       { title: "Sign In or Sign Up — CreaVerse" },
