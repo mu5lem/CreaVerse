@@ -9,17 +9,14 @@ import type {
   DiscussionThread,
   ReplyStance,
   ThreadDetail,
-  ThreadFilterParams,
   ThreadKind,
 } from "../types/discussion";
 import type { MetricSnapshot } from "../types/science";
 
 /** Contract used by the Discussion Hub UI. */
 export interface DiscussionRepository {
-  listThreads(
-    params: ThreadFilterParams,
-    currentUserId: string | null,
-  ): Promise<DiscussionThread[]>;
+  /** The newest threads in one request. The hub filters and sorts them on the device. */
+  listAllThreads(currentUserId: string | null): Promise<DiscussionThread[]>;
   getThreadDetail(threadId: string, currentUserId: string | null): Promise<ThreadDetail | null>;
   createThread(input: CreateThreadInput): Promise<DiscussionThread>;
   createReply(input: CreateReplyInput): Promise<DiscussionReply>;
@@ -211,44 +208,26 @@ async function uploadAll(list?: DiscussionMediaAttachment[]): Promise<Json | nul
   return out as unknown as Json;
 }
 
-function likeSafe(s: string): string {
-  return s
-    .replace(/[\\%_,()*"]/g, " ")
-    .trim()
-    .slice(0, 80);
-}
-
 export class SupabaseDiscussionRepository implements DiscussionRepository {
-  async listThreads(params: ThreadFilterParams, uid: string | null): Promise<DiscussionThread[]> {
-    let q = supabase.from("discussion_threads").select("*").limit(100);
-    if (params.discipline && params.discipline !== "All") q = q.eq("discipline", params.discipline);
-    if (params.level && params.level !== "All") q = q.eq("level", params.level);
-    if (params.kind && params.kind !== "all") q = q.eq("kind", params.kind);
-    if (params.topicIdFilter) q = q.eq("attached_topic_id", params.topicIdFilter);
-    const s = likeSafe(params.search ?? "");
-    if (s) q = q.or(`title.ilike.%${s}%,body.ilike.%${s}%`);
-    switch (params.sort ?? "top") {
-      case "newest":
-        q = q.order("created_at", { ascending: false });
-        break;
-      case "debated":
-        q = q.order("reply_count", { ascending: false }).order("upvotes", { ascending: false });
-        break;
-      case "verified":
-        q = q.order("has_verified", { ascending: false }).order("upvotes", { ascending: false });
-        break;
-      default:
-        q = q.order("upvotes", { ascending: false }).order("created_at", { ascending: false });
-    }
-    const { data, error } = await q;
-    if (error) fail(error, "Unable to load discussions.");
-    const rows = (data ?? []) as ThreadRow[];
-    const voted = await votedSet(
-      uid,
-      "thread",
-      rows.map((r) => r.id),
-    );
-    return rows.map((r) => mapThread(r, voted));
+  async listAllThreads(uid: string | null): Promise<DiscussionThread[]> {
+    // Threads and this person's votes are independent, so they are fetched together.
+    const [threadsRes, votesRes] = await Promise.all([
+      supabase
+        .from("discussion_threads")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(300),
+      uid
+        ? supabase
+            .from("discussion_votes")
+            .select("target_id")
+            .eq("user_id", uid)
+            .eq("target_type", "thread")
+        : Promise.resolve({ data: [] as { target_id: string }[] }),
+    ]);
+    if (threadsRes.error) fail(threadsRes.error, "Unable to load discussions.");
+    const voted = new Set((votesRes.data ?? []).map((v) => v.target_id));
+    return ((threadsRes.data ?? []) as ThreadRow[]).map((r) => mapThread(r, voted));
   }
 
   async getThreadDetail(threadId: string, uid: string | null): Promise<ThreadDetail | null> {

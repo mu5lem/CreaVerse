@@ -39,6 +39,14 @@ const LEVELS: { id: DiscussionLevel; label: string }[] = [
   { id: "Middle School", label: "Foundational / Intro" },
 ];
 
+// A short list on purpose: the symbols students use most. Powers and subscripts have their own
+// tabs, so there is no code to learn (x², H₂O, 10⁻³ and so on).
+const SYMBOL_SETS = {
+  symbols: ["√", "π", "Δ", "×", "÷", "±", "≈", "≠", "≤", "≥", "→", "°", "θ", "μ"],
+  power: ["²", "³", "⁴", "ⁿ", "⁰", "¹", "⁵", "⁶", "⁷", "⁸", "⁹", "⁺", "⁻"],
+  sub: ["₂", "₃", "₄", "₁", "₀", "₅", "₆", "₇", "₈", "₉", "₊", "₋", "ₙ"],
+} as const;
+
 export function ThreadComposerModal({
   open,
   onClose,
@@ -56,6 +64,7 @@ export function ThreadComposerModal({
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const bodyRef = useRef<HTMLTextAreaElement>(null);
+  const [symbolTab, setSymbolTab] = useState<"symbols" | "power" | "sub">("symbols");
   const [attachedTopicId, setAttachedTopicId] = useState<TopicId | "">(
     initialAttachment?.topicId ?? "",
   );
@@ -289,12 +298,32 @@ export function ThreadComposerModal({
               placeholder="Explain your question in your own words. What have you already tried or noticed?"
               className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--ember)]"
             />
-            <div className="flex flex-wrap items-center gap-1">
-              <span className="mr-1 text-[11px] text-[var(--muted-foreground)]">
-                Tap to add a symbol:
-              </span>
-              {["x²", "x³", "√", "π", "Δ", "×", "÷", "≤", "≥", "≠", "→", "°", "H₂O", "CO₂"].map(
-                (sym) => (
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1 text-[11px]">
+                <span className="mr-1 text-[var(--muted-foreground)]">Add:</span>
+                {(
+                  [
+                    ["symbols", "Symbols"],
+                    ["power", "Power  x²"],
+                    ["sub", "Subscript  H₂"],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => setSymbolTab(id)}
+                    className={`px-2.5 py-1 rounded-full border cursor-pointer transition-colors ${
+                      symbolTab === id
+                        ? "border-[var(--ember)] bg-[var(--parchment)] text-[var(--foreground)] font-medium"
+                        : "border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-1">
+                {SYMBOL_SETS[symbolTab].map((sym) => (
                   <button
                     key={sym}
                     type="button"
@@ -303,8 +332,12 @@ export function ThreadComposerModal({
                   >
                     {sym}
                   </button>
-                ),
-              )}
+                ))}
+              </div>
+              <p className="text-[11px] text-[var(--muted-foreground)]">
+                Tap a button to add it where your cursor is. For H₂O, type H, then Subscript → ₂,
+                then type O.
+              </p>
             </div>
           </div>
 

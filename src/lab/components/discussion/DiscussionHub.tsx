@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ArrowUp,
   BadgeCheck,
@@ -24,6 +24,7 @@ import {
   ThreadSortOrder,
 } from "../../types/discussion";
 import { MetricSnapshot, TopicId } from "../../types/science";
+import { filterThreads } from "../../utils/threadFilter";
 import { MathText } from "./MathText";
 import { ThreadComposerModal } from "./ThreadComposerModal";
 import { ThreadDetailView } from "./ThreadDetailView";
@@ -50,6 +51,8 @@ const DISCIPLINES: { id: DiscussionDisciplineFilter; label: string }[] = [
   { id: "Computer Science", label: "Computer Science" },
 ];
 
+let threadCache: { uid: string | null; list: DiscussionThread[] } | null = null;
+
 export function DiscussionHub({
   repository = discussionRepository,
   currentUser,
@@ -73,8 +76,24 @@ export function DiscussionHub({
   const [search, setSearch] = useState("");
   const [topicFilter, setTopicFilter] = useState<TopicId | "">("");
 
-  const [threads, setThreads] = useState<DiscussionThread[]>([]);
-  const [loading, setLoading] = useState(true);
+  // The last list is kept for the whole visit, so coming back to the hub shows it at once
+  // and refreshes quietly in the background.
+  const [allThreads, setThreads] = useState<DiscussionThread[]>(() =>
+    threadCache && threadCache.uid === uid ? threadCache.list : [],
+  );
+  const [loading, setLoading] = useState(!(threadCache && threadCache.uid === uid));
+  const threads = useMemo(
+    () =>
+      filterThreads(allThreads, {
+        discipline,
+        level: "All",
+        kind,
+        sort,
+        search,
+        topicIdFilter: topicFilter,
+      }),
+    [allThreads, discipline, kind, sort, search, topicFilter],
+  );
   const [error, setError] = useState("");
 
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null);
@@ -86,28 +105,20 @@ export function DiscussionHub({
     undefined,
   );
 
+  // One request loads every thread; choosing a subject or typing a search only filters it
+  // on the device, so it responds instantly.
   const loadThreads = useCallback(async () => {
-    setLoading(true);
     setError("");
     try {
-      const list = await repository.listThreads(
-        {
-          discipline,
-          level: "All",
-          kind,
-          sort,
-          search,
-          topicIdFilter: topicFilter,
-        },
-        uid,
-      );
+      const list = await repository.listAllThreads(uid);
+      threadCache = { uid, list };
       setThreads(list);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load discussions.");
     } finally {
       setLoading(false);
     }
-  }, [repository, discipline, kind, sort, search, topicFilter, uid]);
+  }, [repository, uid]);
 
   const loadDetail = useCallback(
     async (threadId: string) => {
