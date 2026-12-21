@@ -51,6 +51,31 @@ const DISCIPLINES: { id: DiscussionDisciplineFilter; label: string }[] = [
   { id: "Computer Science", label: "Computer Science" },
 ];
 
+const FILTER_KEY = "creaverse:hub-filters";
+const SORTS: ThreadSortOrder[] = ["top", "debated", "newest", "verified"];
+function readSavedFilters(): {
+  discipline: DiscussionDisciplineFilter;
+  kind: "all" | ThreadKind;
+  sort: ThreadSortOrder;
+} {
+  const fallback = {
+    discipline: "All" as DiscussionDisciplineFilter,
+    kind: "all" as const,
+    sort: "top" as ThreadSortOrder,
+  };
+  try {
+    const raw = JSON.parse(localStorage.getItem(FILTER_KEY) ?? "null");
+    if (!raw || typeof raw !== "object") return fallback;
+    return {
+      discipline: typeof raw.discipline === "string" ? raw.discipline : fallback.discipline,
+      kind: raw.kind === "question" || raw.kind === "debate" ? raw.kind : "all",
+      sort: SORTS.includes(raw.sort) ? raw.sort : "top",
+    };
+  } catch {
+    return fallback;
+  }
+}
+
 let threadCache: { uid: string | null; list: DiscussionThread[] } | null = null;
 
 export function DiscussionHub({
@@ -104,6 +129,24 @@ export function DiscussionHub({
   const [draftAttachment, setDraftAttachment] = useState<AttachedLabSnapshot | undefined>(
     undefined,
   );
+
+  // Bring back the subject, format and sort chosen last time. This runs after the first paint
+  // so the page the server sends and the page in the browser start out identical.
+  useEffect(() => {
+    const saved = readSavedFilters();
+    setDiscipline(saved.discipline);
+    setKind(saved.kind);
+    setSort(saved.sort);
+  }, []);
+
+  // Remember the subject, format and sort the person chose, for the next visit.
+  useEffect(() => {
+    try {
+      localStorage.setItem(FILTER_KEY, JSON.stringify({ discipline, kind, sort }));
+    } catch {
+      /* storage unavailable: filters simply reset next time */
+    }
+  }, [discipline, kind, sort]);
 
   // One request loads every thread; choosing a subject or typing a search only filters it
   // on the device, so it responds instantly.

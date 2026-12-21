@@ -71,25 +71,22 @@ function AssignmentGrading() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    const { data: a } = await supabase
-      .from("assignments")
-      .select("*")
-      .eq("id", assignmentId)
-      .maybeSingle();
+    // The assignment, its answer keys and the submissions are independent: ask for all at once.
+    const [{ data: a }, { data: keyed }, { data: s }] = await Promise.all([
+      supabase.from("assignments").select("*").eq("id", assignmentId).maybeSingle(),
+      supabase.rpc("quiz_questions_with_keys", { _assignment_id: assignmentId }),
+      supabase
+        .from("submissions")
+        .select("*")
+        .eq("assignment_id", assignmentId)
+        .order("submitted_at", { ascending: false }),
+    ]);
     let loaded = (a as Assignment | null) ?? null;
-    if (loaded && Array.isArray(loaded.questions) && loaded.questions.length > 0) {
-      // Answer keys are stored apart from the questions; mentors fetch them here.
-      const { data: keyed } = await supabase.rpc("quiz_questions_with_keys", {
-        _assignment_id: assignmentId,
-      });
-      if (Array.isArray(keyed)) loaded = { ...loaded, questions: keyed as unknown as Question[] };
+    if (loaded && Array.isArray(keyed) && keyed.length > 0) {
+      // Answer keys are stored apart from the questions; mentors get them here.
+      loaded = { ...loaded, questions: keyed as unknown as Question[] };
     }
     setAssignment(loaded);
-    const { data: s } = await supabase
-      .from("submissions")
-      .select("*")
-      .eq("assignment_id", assignmentId)
-      .order("submitted_at", { ascending: false });
     const list = (s ?? []) as Submission[];
     if (list.length > 0) {
       const { data: profs } = await supabase

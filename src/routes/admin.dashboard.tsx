@@ -48,30 +48,28 @@ function AdminDashboard() {
   >([]);
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase
-      .from("profiles")
-      .select("id, email, role, is_suspended, full_name, username, school")
-      .order("created_at", { ascending: false });
+    // Everything the page needs is requested at once; feedback authors are looked up in the
+    // list of people that is already loaded, so no extra request is needed.
+    const [{ data, error }, { count }, { data: fb }] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("id, email, role, is_suspended, full_name, username, school")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("mentor_applications")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "pending"),
+      supabase
+        .from("feedback")
+        .select("id, rating, comments, created_at, user_id")
+        .order("created_at", { ascending: false })
+        .limit(50),
+    ]);
     if (error) toast.error(error.message);
     else setRows((data ?? []) as Row[]);
-
-    const { count } = await supabase
-      .from("mentor_applications")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "pending");
     setPending(count ?? 0);
 
-    const { data: fb } = await supabase
-      .from("feedback")
-      .select("id, rating, comments, created_at, user_id")
-      .order("created_at", { ascending: false })
-      .limit(50);
-    const uids = [...new Set((fb ?? []).map((f) => f.user_id))];
-    let emails = new Map<string, string>();
-    if (uids.length > 0) {
-      const { data: profs } = await supabase.from("profiles").select("id, email").in("id", uids);
-      emails = new Map((profs ?? []).map((p) => [p.id, p.email]));
-    }
+    const emails = new Map((data ?? []).map((p) => [p.id, p.email]));
     setFeedback(
       (fb ?? []).map((f) => ({
         id: f.id,
