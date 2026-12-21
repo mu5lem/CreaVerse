@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, ChevronUp, FlaskConical, Search, X } from "lucide-react";
 import { SCIENCE_TOPICS, TOPIC_MAP } from "../../data/topics";
 import {
@@ -55,6 +55,7 @@ export function ThreadComposerModal({
   const [level, setLevel] = useState<DiscussionLevel>(preTopic?.level ?? "General");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const [attachedTopicId, setAttachedTopicId] = useState<TopicId | "">(
     initialAttachment?.topicId ?? "",
   );
@@ -103,8 +104,16 @@ export function ThreadComposerModal({
 
   if (!open) return null;
 
-  const insertToken = (snippet: string) => {
-    setBody((prev) => `${prev}${prev && !prev.endsWith(" ") ? " " : ""}${snippet}`);
+  // Puts a symbol where the cursor is, so people never have to type any special code.
+  const insertSymbol = (symbol: string) => {
+    const box = bodyRef.current;
+    const start = box?.selectionStart ?? body.length;
+    const end = box?.selectionEnd ?? body.length;
+    setBody(`${body.slice(0, start)}${symbol}${body.slice(end)}`);
+    requestAnimationFrame(() => {
+      box?.focus();
+      box?.setSelectionRange(start + symbol.length, start + symbol.length);
+    });
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -114,7 +123,7 @@ export function ThreadComposerModal({
       return;
     }
     if (body.trim().length < 10) {
-      setError("Please add details, equations, or observations (at least 10 characters).");
+      setError("Please add a few words of detail (at least 10 characters).");
       return;
     }
 
@@ -271,30 +280,32 @@ export function ThreadComposerModal({
           </label>
 
           <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-medium text-[var(--foreground)]">
-                Details &amp; Math Formatting
-              </span>
-              <div className="flex items-center gap-1 flex-wrap">
-                {["$...$", "$H_2O$", "$\\Delta H$", "$x^2$"].map((tok) => (
-                  <button
-                    key={tok}
-                    type="button"
-                    onClick={() => insertToken(tok)}
-                    className="px-2 py-0.5 text-[11px] font-mono rounded border border-[var(--border)] bg-[var(--parchment)] text-[var(--foreground)] hover:border-[var(--ember)] cursor-pointer"
-                  >
-                    {tok}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <span className="text-xs font-medium text-[var(--foreground)]">Details</span>
             <textarea
+              ref={bodyRef}
               rows={4}
               value={body}
               onChange={(e) => setBody(e.target.value)}
-              placeholder="Write your question, steps, or experiment notes. Use $...$ for inline formulas (e.g., $V = I R$)."
+              placeholder="Explain your question in your own words. What have you already tried or noticed?"
               className="w-full px-3.5 py-2.5 text-sm rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] focus:outline-none focus:border-[var(--ember)]"
             />
+            <div className="flex flex-wrap items-center gap-1">
+              <span className="mr-1 text-[11px] text-[var(--muted-foreground)]">
+                Tap to add a symbol:
+              </span>
+              {["x²", "x³", "√", "π", "Δ", "×", "÷", "≤", "≥", "≠", "→", "°", "H₂O", "CO₂"].map(
+                (sym) => (
+                  <button
+                    key={sym}
+                    type="button"
+                    onClick={() => insertSymbol(sym)}
+                    className="min-w-8 px-2 py-1 text-xs rounded-md border border-[var(--border)] bg-[var(--parchment)] text-[var(--foreground)] hover:border-[var(--ember)] cursor-pointer"
+                  >
+                    {sym}
+                  </button>
+                ),
+              )}
+            </div>
           </div>
 
           {/* Personal Media Attachments */}

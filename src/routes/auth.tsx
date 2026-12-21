@@ -31,7 +31,15 @@ export const Route = createFileRoute("/auth")({
       { property: "og:type", content: "website" },
       { name: "robots", content: "noindex" },
     ],
-    links: [{ rel: "canonical", href: "/auth" }],
+    links: [
+      { rel: "canonical", href: "/auth" },
+      // Google sign-in leaves through the Supabase server and then Google: open those
+      // connections while the person is still choosing, so the click is not slowed by setup.
+      ...(import.meta.env.VITE_SUPABASE_URL
+        ? [{ rel: "preconnect", href: import.meta.env.VITE_SUPABASE_URL as string }]
+        : []),
+      { rel: "preconnect", href: "https://accounts.google.com" },
+    ],
   }),
   component: AuthPage,
 });

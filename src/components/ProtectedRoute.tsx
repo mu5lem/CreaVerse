@@ -80,7 +80,7 @@ export function ProtectedRoute({ role, children }: { role?: Role; children: Reac
     );
   }
 
-  if (!user || !profile || (role && profile.role !== role)) {
+  if (!user || !profile || profile.onboarded === false || (role && profile.role !== role)) {
     return <BrandedLoader />;
   }
 
