@@ -35,8 +35,8 @@
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Academy",
-      "url": "/academy",
+      "name": "Outreach",
+      "url": "/outreach?tab=learn&q=",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
     },
     {

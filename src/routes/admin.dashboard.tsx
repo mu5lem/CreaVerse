@@ -36,40 +36,84 @@ interface Row {
   school: string | null;
 }
 
+const PAGE_SIZE = 25;
+
 function AdminDashboard() {
   const { profile } = useAuth();
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [matching, setMatching] = useState(0);
+  const [totals, setTotals] = useState({ all: 0, mentors: 0, students: 0 });
   const [pending, setPending] = useState(0);
   const [feedback, setFeedback] = useState<
     { id: string; rating: number; comments: string | null; created_at: string; email: string }[]
   >([]);
 
-  const load = useCallback(async () => {
-    // Everything the page needs is requested at once; feedback authors are looked up in the
-    // list of people that is already loaded, so no extra request is needed.
-    const [{ data, error }, { count }, { data: fb }] = await Promise.all([
-      supabase
-        .from("profiles")
-        .select("id, email, role, is_suspended, full_name, username, school")
-        .order("created_at", { ascending: false }),
+  // Search runs on the server, a moment after typing stops.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearch(query.trim());
+      setPage(0);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  // One page of people, matching the search. Only 25 rows ever travel, however many users exist.
+  const loadUsers = useCallback(async () => {
+    let req = supabase
+      .from("profiles")
+      .select("id, email, role, is_suspended, full_name, username, school", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE - 1);
+    if (search) {
+      const term = `%${search.replace(/[%_,()\\]/g, " ")}%`;
+      req = req.or(
+        `full_name.ilike.${term},username.ilike.${term},email.ilike.${term},school.ilike.${term}`,
+      );
+    }
+    const { data, error, count } = await req;
+    if (error) toast.error(error.message);
+    else {
+      setRows((data ?? []) as Row[]);
+      setMatching(count ?? 0);
+    }
+    setLoading(false);
+  }, [page, search]);
+
+  // Headline numbers are counted by the database, not by downloading everyone.
+  const loadStats = useCallback(async () => {
+    const count = (role?: Role) => {
+      const q = supabase.from("profiles").select("id", { count: "exact", head: true });
+      return role ? q.eq("role", role) : q;
+    };
+    const [all, mentors, students, apps] = await Promise.all([
+      count(),
+      count("teacher"),
+      count("student"),
       supabase
         .from("mentor_applications")
         .select("id", { count: "exact", head: true })
         .eq("status", "pending"),
-      supabase
-        .from("feedback")
-        .select("id, rating, comments, created_at, user_id")
-        .order("created_at", { ascending: false })
-        .limit(50),
     ]);
-    if (error) toast.error(error.message);
-    else setRows((data ?? []) as Row[]);
-    setPending(count ?? 0);
+    setTotals({ all: all.count ?? 0, mentors: mentors.count ?? 0, students: students.count ?? 0 });
+    setPending(apps.count ?? 0);
+  }, []);
 
-    const emails = new Map((data ?? []).map((p) => [p.id, p.email]));
+  const loadFeedback = useCallback(async () => {
+    const { data: fb } = await supabase
+      .from("feedback")
+      .select("id, rating, comments, created_at, user_id")
+      .order("created_at", { ascending: false })
+      .limit(50);
+    const ids = [...new Set((fb ?? []).map((f) => f.user_id))];
+    const { data: people } = ids.length
+      ? await supabase.from("profiles").select("id, email").in("id", ids)
+      : { data: [] };
+    const emails = new Map((people ?? []).map((p) => [p.id, p.email]));
     setFeedback(
       (fb ?? []).map((f) => ({
         id: f.id,
@@ -79,8 +123,11 @@ function AdminDashboard() {
         email: emails.get(f.user_id) ?? f.user_id,
       })),
     );
-    setLoading(false);
   }, []);
+
+  const load = useCallback(async () => {
+    await Promise.all([loadUsers(), loadStats(), loadFeedback()]);
+  }, [loadUsers, loadStats, loadFeedback]);
 
   useEffect(() => {
     load();
@@ -109,13 +156,6 @@ function AdminDashboard() {
 
   if (!profile) return null;
 
-  const q = query.trim().toLowerCase();
-  const shown = q
-    ? rows.filter((r) =>
-        [r.full_name, r.username, r.email, r.school].some((v) => v?.toLowerCase().includes(q)),
-      )
-    : rows;
-
   return (
     <div className="min-h-screen bg-background">
       <DashboardHeader title="Admin Console" role={profile.role} email={profile.email} />
@@ -141,10 +181,10 @@ function AdminDashboard() {
 
         <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { label: "Total Users", value: rows.length, icon: Users },
+            { label: "Total Users", value: totals.all, icon: Users },
             {
               label: "Mentors",
-              value: rows.filter((r) => r.role === "teacher").length,
+              value: totals.mentors,
               icon: School,
             },
             {
@@ -154,7 +194,7 @@ function AdminDashboard() {
             },
             {
               label: "Students",
-              value: rows.filter((r) => r.role === "student").length,
+              value: totals.students,
               icon: GraduationCap,
             },
           ].map((s) => (
@@ -202,14 +242,14 @@ function AdminDashboard() {
                       Loading users…
                     </td>
                   </tr>
-                ) : shown.length === 0 ? (
+                ) : rows.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">
                       No users found.
                     </td>
                   </tr>
                 ) : (
-                  shown.map((r) => (
+                  rows.map((r) => (
                     <tr key={r.id}>
                       <td className="px-4 py-3 text-foreground">{r.full_name ?? "—"}</td>
                       <td className="px-4 py-3 text-muted-foreground">{r.username ?? "—"}</td>
@@ -263,6 +303,29 @@ function AdminDashboard() {
                 )}
               </tbody>
             </table>
+          </div>
+          <div className="flex items-center justify-between border-t border-border px-4 py-3 text-xs text-muted-foreground">
+            <span>
+              {matching === 0
+                ? "0 people"
+                : `${page * PAGE_SIZE + 1}–${Math.min((page + 1) * PAGE_SIZE, matching)} of ${matching}`}
+            </span>
+            <div className="flex gap-2">
+              <button
+                disabled={page === 0}
+                onClick={() => setPage((p) => p - 1)}
+                className="rounded-full border border-border bg-background px-3 py-1 font-medium text-foreground transition hover:bg-secondary disabled:opacity-50"
+              >
+                Previous
+              </button>
+              <button
+                disabled={(page + 1) * PAGE_SIZE >= matching}
+                onClick={() => setPage((p) => p + 1)}
+                className="rounded-full border border-border bg-background px-3 py-1 font-medium text-foreground transition hover:bg-secondary disabled:opacity-50"
+              >
+                Next
+              </button>
+            </div>
           </div>
         </div>
 

@@ -4,12 +4,11 @@
 const WARM_ROUTES = [
   "/",
   "/mentor",
-  "/academy",
   "/lab",
   "/lab/discussion",
   "/classroom",
   "/mind-garden?tab=journal",
-  "/outreach?tab=opportunities&q=",
+  "/outreach?tab=learn&q=",
   "/about",
   "/faq",
   "/contact",

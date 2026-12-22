@@ -6,6 +6,7 @@ import { FeedbackButton } from "./FeedbackButton";
 import { NotificationsBell } from "./NotificationsBell";
 import { PwaStatus } from "./PwaStatus";
 import { RefreshButton } from "./RefreshButton";
+import { NotesButton } from "./NotesButton";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, Settings } from "lucide-react";
 
@@ -53,6 +54,7 @@ export function DashboardHeader({
           )}
           <PwaStatus />
           {role && <RefreshButton className={iconButton} />}
+          <NotesButton className={iconButton} />
           {role && <NotificationsBell />}
           {role && <FeedbackButton />}
           <Link to="/settings" aria-label="Settings" title="Settings" className={iconButton}>

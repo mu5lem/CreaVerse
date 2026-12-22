@@ -1007,6 +1007,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      study_notes: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: string;
+          kind: string;
+          lab_discipline: string | null;
+          lab_topic_id: string | null;
+          lab_topic_title: string | null;
+          metrics: Json;
+          title: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          lab_discipline?: string | null;
+          lab_topic_id?: string | null;
+          lab_topic_title?: string | null;
+          metrics?: Json;
+          title?: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          kind?: string;
+          lab_discipline?: string | null;
+          lab_topic_id?: string | null;
+          lab_topic_title?: string | null;
+          metrics?: Json;
+          title?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       submissions: {
         Row: {
           answers: Json | null;

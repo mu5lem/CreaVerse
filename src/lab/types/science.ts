@@ -340,16 +340,6 @@ export interface ScienceTopicMeta {
   keyTakeaway: string;
 }
 
-export interface StudyObservation {
-  id: string;
-  topicId: TopicId;
-  topicTitle: string;
-  discipline: Discipline;
-  createdAt: string;
-  summary: string;
-  metrics: MetricSnapshot[];
-}
-
 export interface LabTrialRow {
   id: string;
   trialNumber: number;

@@ -20,7 +20,7 @@ export const Route = createFileRoute("/auth")({
       {
         name: "description",
         content:
-          "Sign in or create a CreaVerse account with email and a verification code, or continue with Google. An account is required for Classroom; AI Mentor, CreaLab and the Extras (CreaMind, Academy, Outreach) are open without signing in.",
+          "Sign in or create a CreaVerse account with email and a verification code, or continue with Google. An account is required for Classroom; AI Mentor, CreaLab and the Extras (CreaMind, Outreach) are open without signing in.",
       },
       { property: "og:title", content: "Sign In — CreaVerse" },
       { property: "og:description", content: "Access your CreaVerse learning account." },

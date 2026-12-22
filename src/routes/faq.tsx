@@ -56,7 +56,7 @@ const faqs = [
   },
   {
     q: "What is inside CreaVerse?",
-    a: "CreaSchool is the core: the AI Mentor and your Classroom with real mentors. CreaLab is a virtual lab with about 1,000 interactive simulations, and the Discussion Hub is where students ask questions and debate; anyone can run simulations and read discussions, and an account is needed to post. The Extras box holds CreaMind (a private journal and a memory game), the Academy of free learning pathways, and Outreach (opportunities, contests and communities).",
+    a: "CreaSchool is the core: the AI Mentor and your Classroom with real mentors. CreaLab is a virtual lab with about 1,000 interactive simulations, and the Discussion Hub is where students ask questions and debate; anyone can run simulations and read discussions, and an account is needed to post. The Extras box holds CreaMind (a private journal and a memory game) and Outreach (free learning pathways, opportunities, contests and communities).",
   },
   {
     q: "What is the AI Mentor?",

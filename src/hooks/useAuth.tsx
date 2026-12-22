@@ -10,6 +10,7 @@ import {
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { syncNotesForUser } from "@/lib/notes-store";
 import { rememberHome } from "@/lib/home-hint";
 
 export type Role = "student" | "teacher" | "admin";
@@ -89,6 +90,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Load the profile when the signed-in person changes. Keyed on the id, not the user object:
   // the auth library hands out a new object on every event, which used to restart this fetch.
   const userId = user?.id ?? null;
+  useEffect(() => {
+    void syncNotesForUser(userId);
+  }, [userId]);
   useEffect(() => {
     if (!userId) {
       profileShown.current = false;

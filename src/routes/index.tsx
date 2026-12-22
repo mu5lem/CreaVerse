@@ -30,7 +30,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "CreaVerse is a Pakistan-first learning platform with four parts: CreaSchool (AI Mentor, Classroom), CreaLab (virtual lab), the Discussion Hub, and Extras (CreaMind, Academy, Outreach).",
+          "CreaVerse is a Pakistan-first learning platform with four parts: CreaSchool (AI Mentor, Classroom), CreaLab (virtual lab), the Discussion Hub, and Extras (CreaMind, Outreach).",
       },
 
       { property: "og:title", content: "CreaVerse — Education for Everyone" },

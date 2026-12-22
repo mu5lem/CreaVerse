@@ -6,7 +6,6 @@ import {
   Flower2,
   FlaskConical,
   MessagesSquare,
-  Library,
   ArrowUpRight,
   Sparkles,
 } from "lucide-react";
@@ -80,12 +79,7 @@ export function ExtrasBox() {
           </Link>
         </li>
         <li>
-          <Link to="/academy" className={row}>
-            <Library className="h-4 w-4 text-muted-foreground" /> Academy
-          </Link>
-        </li>
-        <li>
-          <Link to="/outreach" search={{ tab: "opportunities", q: "" }} className={row}>
+          <Link to="/outreach" search={{ tab: "learn", q: "" }} className={row}>
             <Compass className="h-4 w-4 text-muted-foreground" /> Outreach
           </Link>
         </li>

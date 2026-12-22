@@ -133,8 +133,8 @@ function AboutPage() {
             <strong> CreaSchool</strong> (the AI Mentor and your Classroom),{" "}
             <strong>CreaLab</strong> (about 1,000 interactive simulations and a Discussion Hub), and
             an <strong>Extras</strong> box with <strong>CreaMind</strong> (a private journal and a
-            memory game), the <strong>Academy</strong> of free pathways, and{" "}
-            <strong>Outreach</strong> (opportunities, contests and learning communities).
+            memory game) and <strong>Outreach</strong> (free learning pathways, opportunities,
+            contests and learning communities).
           </p>
           <p>
             Our promise is simple: as long as a child has a phone and a spark of curiosity,{" "}

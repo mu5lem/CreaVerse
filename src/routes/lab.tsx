@@ -1,20 +1,14 @@
 import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { NotebookPen } from "lucide-react";
+import { Sigma } from "lucide-react";
 import { DashboardHeader } from "@/components/DashboardHeader";
 import { BackButton } from "@/components/BackButton";
 import { LabSwitch } from "@/components/LabSwitch";
 import { useAuth } from "@/hooks/useAuth";
 import { brand } from "@/lib/brand";
 import type { Subject } from "@/lib/mentor-data";
-import { StudyNotesDrawer } from "@/lab/components/StudyNotesDrawer";
-import {
-  clearObservations,
-  syncNotesForUser,
-  deleteObservation,
-  stashDiscussHandoff,
-  useObservations,
-} from "@/lab/labStore";
+import { EquationsDrawer } from "@/lab/components/EquationsDrawer";
+import { stashDiscussHandoff } from "@/lab/labStore";
 import type { AttachedLabSnapshot } from "@/lab/types/discussion";
 import type { CreaLabAiContextPayload, Discipline, TopicId } from "@/lab/types/science";
 import "@/lab/lab.css";
@@ -65,13 +59,7 @@ function LabLayout() {
   const navigate = useNavigate();
   const path = useRouterState({ select: (s) => s.location.pathname });
   const active = path.startsWith("/lab/discussion") ? "discussion" : "lab";
-  const notes = useObservations();
-  const [notesOpen, setNotesOpen] = useState(false);
-
-  const uid = user?.id ?? null;
-  useEffect(() => {
-    void syncNotesForUser(uid);
-  }, [uid]);
+  const [equationsOpen, setEquationsOpen] = useState(false);
 
   // Simulation → Discussion Hub: carry the snapshot over and open the composer there.
   useEffect(() => {
@@ -110,27 +98,19 @@ function LabLayout() {
           <LabSwitch active={active} />
           <button
             type="button"
-            onClick={() => setNotesOpen(true)}
+            onClick={() => setEquationsOpen(true)}
             className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-1.5 text-sm font-medium text-foreground hover:bg-secondary"
           >
-            <NotebookPen className="h-4 w-4" /> Study Notes
-            {notes.length > 0 && (
-              <span className="rounded-full bg-primary px-2 text-xs text-primary-foreground">
-                {notes.length}
-              </span>
-            )}
+            <Sigma className="h-4 w-4" /> Equations
           </button>
         </div>
         <Outlet />
       </main>
-      <StudyNotesDrawer
-        open={notesOpen}
-        onClose={() => setNotesOpen(false)}
-        observations={notes}
-        onDeleteObservation={deleteObservation}
-        onClearAll={clearObservations}
+      <EquationsDrawer
+        open={equationsOpen}
+        onClose={() => setEquationsOpen(false)}
         onJumpToTopic={(id: TopicId) => {
-          setNotesOpen(false);
+          setEquationsOpen(false);
           navigate({ to: "/lab", search: { topic: id } });
         }}
       />
