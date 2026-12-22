@@ -9,7 +9,7 @@
 export const CHUNK_BYTES = 8 * 1024 * 1024;
 /** A piece that receives no data for this long is abandoned and retried. */
 const STALL_MS = 25_000;
-const ATTEMPTS = 3;
+const ATTEMPTS = 6;
 
 export interface ChunkedOptions {
   /** Where the bytes are fetched from. */
@@ -36,7 +36,11 @@ const keyFor = (name: string, i: number) =>
   `https://parts.creaverse.invalid/${prefixFor(name)}/${i}`;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** Fetches one piece. `onBytes` gets +n as data arrives and -n if the attempt is thrown away. */
+/**
+ * Fetches one piece. `onBytes` gets +n as data arrives and -n if the piece is finally given up.
+ * If the connection drops part-way, the bytes already received are kept and the request continues
+ * from where it stopped, so a flaky connection still makes steady progress.
+ */
 async function fetchChunk(
   url: string,
   start: number,
@@ -44,18 +48,21 @@ async function fetchChunk(
   onBytes: (n: number) => void,
 ): Promise<Uint8Array<ArrayBuffer>> {
   const want = end - start + 1;
+  const out = new Uint8Array(want);
+  let got = 0;
+  let fails = 0; // consecutive attempts that made no progress
   let lastErr: unknown;
-  for (let attempt = 0; attempt < ATTEMPTS; attempt++) {
+  while (got < want) {
     const ctl = new AbortController();
     let timer = setTimeout(() => ctl.abort(), STALL_MS);
     const bump = () => {
       clearTimeout(timer);
       timer = setTimeout(() => ctl.abort(), STALL_MS);
     };
-    let got = 0;
+    const before = got;
     try {
       const res = await fetch(url, {
-        headers: { Range: `bytes=${start}-${end}` },
+        headers: { Range: `bytes=${start + got}-${end}` },
         signal: ctl.signal,
       });
       if (res.status === 200) {
@@ -65,7 +72,6 @@ async function fetchChunk(
       if (res.status !== 206 || !res.body) throw new Error(`Download failed (HTTP ${res.status}).`);
       bump();
       const reader = res.body.getReader();
-      const out = new Uint8Array(want);
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -75,18 +81,24 @@ async function fetchChunk(
         onBytes(value.byteLength);
         bump();
       }
-      if (got !== want) throw new Error("Incomplete piece received.");
       clearTimeout(timer);
-      return out;
+      if (got < want) throw new Error("The connection closed early.");
     } catch (err) {
       clearTimeout(timer);
-      onBytes(-got);
-      if (err instanceof RangeUnsupported) throw err;
+      if (err instanceof RangeUnsupported) {
+        onBytes(-got);
+        throw err;
+      }
       lastErr = ctl.signal.aborted ? new Error("The connection stalled.") : err;
-      if (attempt < ATTEMPTS - 1) await sleep(800 * (attempt + 1));
+      fails = got > before ? 0 : fails + 1;
+      if (fails >= ATTEMPTS) {
+        onBytes(-got);
+        throw lastErr instanceof Error ? lastErr : new Error("Network error while downloading.");
+      }
+      await sleep(800 * Math.min(fails + 1, 5));
     }
   }
-  throw lastErr instanceof Error ? lastErr : new Error("Network error while downloading.");
+  return out;
 }
 
 /** How many bytes of an unfinished download are already saved. */

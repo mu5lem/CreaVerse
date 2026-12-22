@@ -47,6 +47,7 @@ import { toast } from "sonner";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
+import { protectCurrency } from "@/lib/math-text";
 import rehypeKatex from "rehype-katex";
 import "katex/dist/katex.min.css";
 
@@ -552,7 +553,7 @@ function MentorChat({
                     remarkPlugins={[remarkGfm, remarkMath]}
                     rehypePlugins={[rehypeKatex]}
                   >
-                    {m.text}
+                    {protectCurrency(m.text)}
                   </ReactMarkdown>
                 </div>
               ) : (
