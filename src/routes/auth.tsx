@@ -81,6 +81,9 @@ function AuthPage() {
     const { search, hash } = window.location;
     return /[?&]code=/.test(search) || /access_token=/.test(hash);
   });
+  // A person who signed in on this device before: their session is being restored, so the
+  // form must not flash while we find out.
+  const [knownDevice] = useState(() => getHomeHint() !== null);
 
   useEffect(() => {
     if (!profile) {
@@ -271,7 +274,7 @@ function AuthPage() {
             : "Sign in";
 
   // Show a loader, not the sign-in form, while Google's answer is turned into a session.
-  if (returningFromGoogle && !profile && (authLoading || user)) {
+  if ((returningFromGoogle || knownDevice) && !profile && (authLoading || user)) {
     return <BrandedLoader label="Signing you in" />;
   }
 

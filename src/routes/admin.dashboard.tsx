@@ -49,6 +49,7 @@ function AdminDashboard() {
   const [matching, setMatching] = useState(0);
   const [totals, setTotals] = useState({ all: 0, mentors: 0, students: 0 });
   const [pending, setPending] = useState(0);
+  const [statsReady, setStatsReady] = useState(false);
   const [feedback, setFeedback] = useState<
     { id: string; rating: number; comments: string | null; created_at: string; email: string }[]
   >([]);
@@ -101,6 +102,7 @@ function AdminDashboard() {
     ]);
     setTotals({ all: all.count ?? 0, mentors: mentors.count ?? 0, students: students.count ?? 0 });
     setPending(apps.count ?? 0);
+    setStatsReady(true);
   }, []);
 
   const loadFeedback = useCallback(async () => {
@@ -202,7 +204,9 @@ function AdminDashboard() {
               <div className="mb-2 flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
                 <s.icon className="h-4 w-4" /> {s.label}
               </div>
-              <div className="font-display text-3xl text-foreground">{s.value}</div>
+              <div className="font-display text-3xl text-foreground">
+                {statsReady ? s.value : <span className="text-muted-foreground/40">–</span>}
+              </div>
             </div>
           ))}
         </div>
@@ -480,6 +484,7 @@ interface MentorApp {
 
 function MentorApplicationsSection() {
   const [apps, setApps] = useState<MentorApp[]>([]);
+  const [appsReady, setAppsReady] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
 
@@ -506,6 +511,7 @@ function MentorApplicationsSection() {
         name: names.get(r.user_id) ?? "Unknown user",
       })),
     );
+    setAppsReady(true);
   }, []);
 
   useEffect(() => {
@@ -534,7 +540,9 @@ function MentorApplicationsSection() {
       <h2 className="flex items-center gap-2 font-display text-xl text-foreground">
         <GraduationCap className="h-5 w-5" /> Mentor requests
       </h2>
-      {apps.length === 0 ? (
+      {!appsReady ? (
+        <p className="mt-3 text-sm text-muted-foreground">Loading…</p>
+      ) : apps.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">No mentor requests yet.</p>
       ) : (
         <ul className="mt-4 divide-y divide-border">
