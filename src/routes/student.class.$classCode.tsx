@@ -126,13 +126,17 @@ function StudentClass() {
   useEffect(() => {
     load();
   }, [load]);
-  useLiveRefresh(load, [
-    "classes",
-    "assignments",
-    "submissions",
-    "enrollments",
-    "enrollment_requests",
-  ]);
+  useLiveRefresh(
+    load,
+    [
+      "classes",
+      "assignments",
+      `submissions:student_id=eq.${user?.id}`,
+      "enrollments",
+      "enrollment_requests",
+    ],
+    !!user,
+  );
 
   // Hydrate submission draft notes from localStorage once assignments are known.
   const draftsKey = `draft:submissions:${classCode}`;

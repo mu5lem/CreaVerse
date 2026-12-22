@@ -106,7 +106,7 @@ function StudentDashboard() {
   useEffect(() => {
     load();
   }, [load]);
-  useLiveRefresh(load, ["enrollments", "classes", "submissions"]);
+  useLiveRefresh(load, ["enrollments", "classes", `submissions:student_id=eq.${user?.id}`], !!user);
 
   // Predictive analytics: parse numeric grades, compute overall + per-class avg
   const analytics = useMemo(() => {
