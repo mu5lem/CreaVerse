@@ -309,40 +309,6 @@ export type Database = {
         };
         Relationships: [];
       };
-      lab_study_notes: {
-        Row: {
-          created_at: string;
-          discipline: string;
-          id: string;
-          metrics: Json;
-          summary: string;
-          topic_id: string;
-          topic_title: string;
-          user_id: string;
-        };
-        ComputedFields: never;
-        Insert: {
-          created_at?: string;
-          discipline: string;
-          id?: string;
-          metrics?: Json;
-          summary: string;
-          topic_id: string;
-          topic_title: string;
-          user_id: string;
-        };
-        Update: {
-          created_at?: string;
-          discipline?: string;
-          id?: string;
-          metrics?: Json;
-          summary?: string;
-          topic_id?: string;
-          topic_title?: string;
-          user_id?: string;
-        };
-        Relationships: [];
-      };
       mentor_applications: {
         Row: {
           answers: Json;
