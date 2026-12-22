@@ -75,12 +75,12 @@ function MindGardenPage() {
         </p>
         <nav aria-label="CreaMind tabs" className="mt-5 flex flex-wrap gap-2">
           <Button asChild variant={!game ? "default" : "outline"}>
-            <Link to="/mind-garden" search={{ tab: "journal" }}>
+            <Link to="/mind-garden" search={{ tab: "journal" }} replace>
               Journal
             </Link>
           </Button>
           <Button asChild variant={game ? "default" : "outline"}>
-            <Link to="/mind-garden" search={{ tab: "minigame" }}>
+            <Link to="/mind-garden" search={{ tab: "minigame" }} replace>
               Memory Game
             </Link>
           </Button>

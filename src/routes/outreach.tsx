@@ -308,7 +308,7 @@ function OutreachPage() {
         <nav aria-label="Outreach tabs" className="my-5 flex flex-wrap gap-2">
           {tabs.map((t) => (
             <Button asChild variant={active === t ? "default" : "outline"} key={t}>
-              <Link to="/outreach" search={{ tab: t, q: t === "learn" ? "" : q }}>
+              <Link to="/outreach" search={{ tab: t, q: t === "learn" ? "" : q }} replace>
                 {TAB_LABEL[t] ?? t}
                 {t !== "learn" ? ` ${counts[t] ?? 0}` : ""}
               </Link>
