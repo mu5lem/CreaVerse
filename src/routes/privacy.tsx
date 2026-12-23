@@ -88,6 +88,15 @@ function PrivacyPage() {
           Settings, or revoke {brand.name}'s access from your Google Account permissions page.
         </p>
 
+        <h2 className="mt-6 font-display text-2xl">AI Mentor memory</h2>
+        <p>
+          To personalise help, the AI Mentor keeps a short list of study notes about you, such as
+          your level, topics you find hard, or your preferred language. We ask it not to keep
+          private details. Signed-in students' notes are saved in their account, and guests' notes
+          stay on their device. You can see, delete or switch off these notes at any time from the
+          Memory button in AI Mentor.
+        </p>
+
         <h2 className="mt-6 font-display text-2xl">3. How we use it</h2>
         <ul className="list-disc pl-6">
           <li>To operate the platform (classes, submissions, chat, AI mentor, journal).</li>

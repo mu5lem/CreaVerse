@@ -32,7 +32,12 @@ const json = (status: number, body: unknown) =>
 type Level = "school" | "college" | "university";
 type Lang = "en" | "ur";
 
-function mentorSystemPrompt(o: { subject: string; lang: Lang; level: Level }) {
+function memoryBlock(memory?: string[]) {
+  if (!memory || memory.length === 0) return "";
+  return `\nWhat you remember about this student from earlier chats (use it naturally to personalise help; do not recite it back unprompted; you remember nothing else about them beyond this list and this chat):\n${memory.map((m) => `- ${m}`).join("\n")}`;
+}
+
+function mentorSystemPrompt(o: { subject: string; lang: Lang; level: Level; memory?: string[] }) {
   const lang = o.lang === "ur" ? "Reply in simple, clear Urdu." : "Reply in clear, simple English.";
   const level = {
     school: "The student is at school level (Matric / O-Level). Use simple words and everyday examples.",
@@ -51,7 +56,7 @@ Rules:
 - For greetings or small talk, reply briefly and warmly, then ask what they are studying.
 - Keep answers short and clear. Use short paragraphs. Write maths simply (LaTeX with $...$ is fine).
 - Be honest: if you are not sure, say so instead of guessing.
-- Politely decline cheating on live exams, adult content, illegal activity, and medical or legal advice.${career}`;
+- Politely decline cheating on live exams, adult content, illegal activity, and medical or legal advice.${career}${memoryBlock(o.memory)}`;
 }
 
 function quizMessages(o: {
@@ -99,6 +104,15 @@ type Parsed =
       lang: Lang;
       history: { role: "user" | "assistant"; content: string }[];
       message: string;
+      memory: string[];
+    }
+  | {
+      kind: "remember";
+      subject: string;
+      lang: Lang;
+      memory: string[];
+      user: string;
+      assistant: string;
     }
   | {
       kind: "quiz";
@@ -109,6 +123,18 @@ type Parsed =
       difficulty: "easy" | "medium" | "hard";
       count: number;
     };
+
+function cleanMemory(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const out: string[] = [];
+  for (const x of v) {
+    if (typeof x !== "string") continue;
+    const t = x.replace(/\s+/g, " ").trim().slice(0, 160);
+    if (t && !out.includes(t)) out.push(t);
+    if (out.length >= 12) break;
+  }
+  return out;
+}
 
 function parse(b: Record<string, unknown>): Parsed | null {
   const subject = str(b.subject, 80);
@@ -125,7 +151,13 @@ function parse(b: Record<string, unknown>): Parsed | null {
       const c = str((m as { content?: unknown })?.content, 4000);
       if ((r === "user" || r === "assistant") && c) history.push({ role: r, content: c });
     }
-    return { kind: "chat", subject, level, lang, history, message };
+    return { kind: "chat", subject, level, lang, history, message, memory: cleanMemory(b.memory) };
+  }
+  if (b.kind === "remember") {
+    const user = str(b.user, 2000);
+    const assistant = str(b.assistant, 4000);
+    if (!user || !assistant) return null;
+    return { kind: "remember", subject, lang, memory: cleanMemory(b.memory), user, assistant };
   }
   if (b.kind === "quiz") {
     const d = b.difficulty;
@@ -336,6 +368,44 @@ Deno.serve(async (req) => {
           "X-Accel-Buffering": "no",
         },
       });
+    }
+    if (body.kind === "remember") {
+      const res = await callGemini(
+        {
+          temperature: 0.2,
+          max_tokens: 700,
+          response_format: { type: "json_object" },
+          messages: [
+            {
+              role: "system",
+              content: `You keep a short memory about a student for their study mentor. You receive the current memory (a JSON list of short facts) and the latest exchange. Reply with ONLY JSON: {"memory":["fact", ...]}.
+Keep only facts that help future studying: the first name or nickname they want to be called, their class/level/exam (e.g. Matric, FSc, MDCAT, university year), subjects or topics they find hard or strong, study goals, and preferred language or explanation style.
+Never store: surnames or full names, school or college names, addresses, phone numbers, emails, health, religion, politics, family details, anything private or sensitive, or anything about other people.
+Write each fact in English, third person, under 15 words (for example "Prefers explanations in Urdu"). At most 12 facts. Merge duplicates, update facts the student corrects, and delete facts they ask you to forget. If nothing worth saving changed, return the current memory unchanged.`,
+            },
+            {
+              role: "user",
+              content: JSON.stringify({
+                subject: body.subject,
+                memory: body.memory,
+                student: body.user,
+                mentor: body.assistant,
+              }),
+            },
+          ],
+        },
+        key,
+      );
+      if (!res.ok) return upstreamFailure(res.status);
+      const out = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+      let memory: string[] = body.memory;
+      try {
+        const parsed = JSON.parse(out.choices?.[0]?.message?.content ?? "{}") as { memory?: unknown };
+        if (Array.isArray(parsed.memory)) memory = cleanMemory(parsed.memory);
+      } catch {
+        /* keep the current memory */
+      }
+      return json(200, { memory });
     }
     const res = await callGemini(
       {

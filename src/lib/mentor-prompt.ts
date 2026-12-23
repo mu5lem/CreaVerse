@@ -3,7 +3,16 @@ import type { Lang } from "@/lib/mentor-data";
 export type Level = "school" | "college" | "university";
 
 /** Compact system prompt. Small on-device models work best with short, direct instructions. */
-export function buildMentorSystemPrompt(opts: { subject: string; lang: Lang; level: Level }) {
+export function buildMentorSystemPrompt(opts: {
+  subject: string;
+  lang: Lang;
+  level: Level;
+  memory?: string[];
+}) {
+  const memory =
+    opts.memory && opts.memory.length
+      ? `\nWhat you remember about this student from earlier chats (use it naturally; do not recite it back unprompted; you remember nothing else beyond this list and this chat):\n${opts.memory.map((m) => `- ${m}`).join("\n")}`
+      : "";
   const lang =
     opts.lang === "ur" ? "Reply in simple, clear Urdu." : "Reply in clear, simple English.";
   const level = {
@@ -25,7 +34,7 @@ Rules:
 - For greetings or small talk, reply briefly and warmly, then ask what they are studying.
 - Keep answers short and clear. Use short paragraphs. Write maths simply (LaTeX with $...$ is fine).
 - Be honest: if you are not sure, say so instead of guessing.
-- Politely decline cheating on live exams, adult content, illegal activity, and medical or legal advice.${career}`;
+- Politely decline cheating on live exams, adult content, illegal activity, and medical or legal advice.${career}${memory}`;
 }
 
 export function buildQuizMessages(opts: {

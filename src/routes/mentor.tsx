@@ -34,6 +34,21 @@ import {
 } from "@/lib/local-mentor-history";
 import { supabase } from "@/integrations/supabase/client";
 import {
+  loadMemory,
+  rememberExchange,
+  saveMemory,
+  shouldRemember,
+  type MentorMemory,
+} from "@/lib/mentor-memory";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Brain,
   Send,
   Bot,
   User as UserIcon,
@@ -343,6 +358,8 @@ function MentorChat({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialPrompt]);
   const [loadingHistory, setLoadingHistory] = useState(false);
+  const [memory, setMemory] = useState<MentorMemory>({ facts: [], enabled: true });
+  const [showMemory, setShowMemory] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
   const ai = useOfflineAi();
   const { mode } = useAiMode();
@@ -386,6 +403,22 @@ function MentorChat({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, subject, owner]);
+
+  // What the mentor remembers about this student (account for signed-in users, device for guests).
+  useEffect(() => {
+    let cancelled = false;
+    void loadMemory(user?.id ?? null).then((m) => {
+      if (!cancelled) setMemory(m);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  const updateMemory = (next: MentorMemory) => {
+    setMemory(next);
+    void saveMemory(user?.id ?? null, next);
+  };
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: "smooth" });
@@ -442,8 +475,16 @@ function MentorChat({
         .map((m) => ({ role: m.role, content: m.text }));
       // Always rebuild from the messages up to and including the question, so the question is
       // never replaced (the updater must be pure: React may run it twice).
-      const result = await hybridChat({ subject, lang, level, history, message: text }, (shown) =>
-        setMsgs([...nextMsgs, { role: "assistant", text: shown }]),
+      const result = await hybridChat(
+        {
+          subject,
+          lang,
+          level,
+          history,
+          message: text,
+          memory: memory.enabled ? memory.facts : [],
+        },
+        (shown) => setMsgs([...nextMsgs, { role: "assistant", text: shown }]),
       );
       reply = result.text;
       if (!reply.trim()) throw new Error("Empty response from the mentor.");
@@ -458,6 +499,20 @@ function MentorChat({
           });
       }
       writeLocalMentorHistory(owner, subject, [...nextMsgs, { role: "assistant", text: reply }]);
+      // Quietly update what the mentor remembers (online answers only; skipped when memory is off).
+      const userTurns = nextMsgs.filter((m) => m.role === "user").length;
+      if (memory.enabled && result.via === "online" && shouldRemember(userTurns, text)) {
+        const before = memory.facts;
+        void rememberExchange({ subject, lang, memory: before, user: text, assistant: reply })
+          .then((facts) => {
+            if (JSON.stringify(facts) !== JSON.stringify(before)) {
+              updateMemory({ facts, enabled: true });
+            }
+          })
+          .catch(() => {
+            /* memory is best-effort */
+          });
+      }
     } catch (err) {
       console.error(err);
       const message = err instanceof Error ? err.message : "The mentor failed to answer.";
@@ -499,14 +554,82 @@ function MentorChat({
           </div>
           <button
             type="button"
+            onClick={() => setShowMemory(true)}
+            aria-label="What the mentor remembers"
+            title="What the mentor remembers about you"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-secondary hover:text-foreground sm:ml-auto sm:w-auto sm:gap-1.5 sm:px-3 sm:text-xs"
+          >
+            <Brain className="h-3.5 w-3.5" />
+            <span className="hidden sm:inline">Memory</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setConfirmClear(true)}
             aria-label="Clear history"
             title="Clear saved chats for this subject"
-            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-secondary hover:text-foreground sm:ml-auto sm:w-auto sm:gap-1.5 sm:px-3 sm:text-xs"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border text-muted-foreground hover:bg-secondary hover:text-foreground sm:w-auto sm:gap-1.5 sm:px-3 sm:text-xs"
           >
             <Trash2 className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Clear history</span>
           </button>
+          <Dialog open={showMemory} onOpenChange={setShowMemory}>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>What your mentor remembers</DialogTitle>
+                <DialogDescription>
+                  Short study notes (like your level or weak topics) so answers fit you.{" "}
+                  {user
+                    ? "Saved in your account."
+                    : "Saved on this device. Sign in to keep them on every device."}
+                </DialogDescription>
+              </DialogHeader>
+              <label className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-sm">
+                <span>Remember things about me</span>
+                <input
+                  type="checkbox"
+                  checked={memory.enabled}
+                  onChange={(e) => updateMemory({ ...memory, enabled: e.target.checked })}
+                  className="h-4 w-4"
+                />
+              </label>
+              {memory.facts.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Nothing yet. As you chat online, useful notes show up here, and you can remove any
+                  of them.
+                </p>
+              ) : (
+                <ul className="max-h-60 space-y-1.5 overflow-y-auto">
+                  {memory.facts.map((f, i) => (
+                    <li
+                      key={f}
+                      className="flex items-start justify-between gap-2 rounded-md bg-[var(--color-parchment)] px-3 py-1.5 text-sm"
+                    >
+                      <span>{f}</span>
+                      <button
+                        type="button"
+                        aria-label={`Forget: ${f}`}
+                        onClick={() =>
+                          updateMemory({ ...memory, facts: memory.facts.filter((_, j) => j !== i) })
+                        }
+                        className="shrink-0 text-muted-foreground hover:text-destructive"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {memory.facts.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => updateMemory({ ...memory, facts: [] })}
+                  className="self-start text-xs font-medium text-destructive underline-offset-4 hover:underline"
+                >
+                  Forget everything
+                </button>
+              )}
+            </DialogContent>
+          </Dialog>
           <AlertDialog open={confirmClear} onOpenChange={setConfirmClear}>
             <AlertDialogContent>
               <AlertDialogHeader>

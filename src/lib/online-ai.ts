@@ -64,6 +64,7 @@ export async function onlineChat(
     level: Level;
     history: { role: "user" | "assistant"; content: string }[];
     message: string;
+    memory?: string[];
   },
   onToken: (t: string) => void,
 ): Promise<string> {
@@ -116,4 +117,17 @@ export async function onlineQuiz(body: {
   const data = (await res.json().catch(() => ({}))) as { text?: string };
   if (!data.text) throw new OnlineError("unavailable", "Empty quiz from the online mentor.");
   return data.text;
+}
+
+/** Asks the online mentor to update the student's memory after an exchange. */
+export async function onlineRemember(body: {
+  subject: string;
+  lang: Lang;
+  memory: string[];
+  user: string;
+  assistant: string;
+}): Promise<string[]> {
+  const res = await post({ kind: "remember", ...body });
+  const data = (await res.json().catch(() => ({}))) as { memory?: unknown };
+  return Array.isArray(data.memory) ? (data.memory as unknown[]).map(String) : body.memory;
 }

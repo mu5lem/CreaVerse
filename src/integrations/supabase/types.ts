@@ -802,6 +802,28 @@ export type Database = {
           },
         ];
       };
+      mentor_memory: {
+        Row: {
+          enabled: boolean;
+          facts: Json;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          enabled?: boolean;
+          facts?: Json;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          enabled?: boolean;
+          facts?: Json;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       mentor_messages: {
         Row: {
           content: string;

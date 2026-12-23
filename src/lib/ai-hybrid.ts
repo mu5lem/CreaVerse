@@ -124,6 +124,8 @@ export interface ChatOptions {
   level: Level;
   history: { role: "user" | "assistant"; content: string }[];
   message: string;
+  /** Short study facts remembered about this student (see mentor-memory.ts). */
+  memory?: string[];
 }
 export interface ChatResult {
   text: string;
